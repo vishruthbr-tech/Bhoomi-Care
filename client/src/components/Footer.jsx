@@ -1,0 +1,62 @@
+import { Link } from 'react-router-dom';
+import { Mail, MapPin, Phone, Sprout } from 'lucide-react';
+import './Footer.css';
+
+function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="container footer-grid">
+        <div className="footer-brand">
+          <div className="footer-logo">
+            <Sprout size={22} aria-hidden="true" />
+            <strong>Smart Soil</strong>
+          </div>
+          <p>
+            Connecting farmers with verified soil-testing laboratories for healthier crops,
+            balanced fertilizer use, and sustainable farming.
+          </p>
+        </div>
+
+        <div>
+          <h4>Quick Links</h4>
+          <ul className="footer-list">
+            <li><Link to="/">Home</Link></li>
+            <li><Link to="/book-test">Book Soil Test</Link></li>
+            <li><Link to="/labs">Find Laboratories</Link></li>
+            <li><a href="/#how-it-works">How It Works</a></li>
+            <li><a href="/#faq">FAQ</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Core Services</h4>
+          <ul className="footer-list">
+            <li><a href="/#soil-analysis">Soil Nutrient Analysis</a></li>
+            <li><a href="/#crop-recommendation">Crop Recommendations</a></li>
+            <li><a href="/#services">Sample Pickup &amp; Drop-off</a></li>
+            <li><a href="/#services">Digital Soil Health Card</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Farmer Helpline</h4>
+          <ul className="footer-contact">
+            <li><Phone size={16} aria-hidden="true" /> <span>+91 1800-120-4560</span></li>
+            <li><Mail size={16} aria-hidden="true" /> <span>support@smartsoil.org</span></li>
+            <li><MapPin size={16} aria-hidden="true" /> <span>Krishi Vigyan Kendra Hub, India</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="footer-bottom">
+        <div className="container footer-bottom-inner">
+          <p>&copy; {new Date().getFullYear()} Smart Soil Portal. All rights reserved.</p>
+          <p>Built for farmers, soil laboratories &amp; agricultural advisors.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export default Footer;
+
