@@ -10,38 +10,6 @@ const {
 
 const router = express.Router();
 
-// Farmer-only dashboard summary
-router.get(
-  '/farmer/dashboard',
-  authenticateToken,
-  authorizeRoles('farmer'),
-  async (req, res, next) => {
-    try {
-      const farmsRes = await pool.query(
-        `SELECT COUNT(*)::int AS farm_count FROM farms WHERE farmer_id = $1 AND is_archived = FALSE`,
-        [req.user.farmerId]
-      );
-      const apptRes = await pool.query(
-        `SELECT COUNT(*)::int AS appointment_count FROM appointments WHERE farmer_id = $1`,
-        [req.user.farmerId]
-      );
-
-      res.status(200).json({
-        success: true,
-        data: {
-          user: req.user,
-          stats: {
-            farms: farmsRes.rows[0].farm_count,
-            appointments: apptRes.rows[0].appointment_count,
-          },
-        },
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
 // Laboratory status dashboard (accessible while pending so lab can check application status)
 router.get(
   '/lab/dashboard',
