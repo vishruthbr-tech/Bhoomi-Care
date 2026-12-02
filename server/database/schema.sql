@@ -284,3 +284,19 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 
 CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id, expires_at DESC);
 
+-- 14. Saved Crop Recommendations (Farmer-saved advisory snapshots)
+CREATE TABLE IF NOT EXISTS saved_crop_recommendations (
+  id SERIAL PRIMARY KEY,
+  farmer_id INTEGER NOT NULL REFERENCES farmers(id) ON DELETE CASCADE,
+  farm_id INTEGER REFERENCES farms(id) ON DELETE SET NULL,
+  report_id INTEGER REFERENCES soil_reports(id) ON DELETE SET NULL,
+  title VARCHAR(150) NOT NULL,
+  inputs JSONB NOT NULL,
+  recommended_crops JSONB NOT NULL,
+  soil_management_suggestions JSONB NOT NULL,
+  advisory_disclaimer TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_saved_recommendations_farmer ON saved_crop_recommendations(farmer_id, created_at DESC);
+

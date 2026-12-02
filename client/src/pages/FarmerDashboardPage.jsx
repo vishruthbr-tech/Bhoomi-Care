@@ -10,6 +10,7 @@ import {
   FileText,
   FlaskConical,
   LayoutDashboard,
+  Leaf,
   LogOut,
   MapPin,
   Plus,
@@ -25,6 +26,7 @@ import ReportDetailModal from '../components/farmer/ReportDetailModal';
 import RescheduleModal from '../components/farmer/RescheduleModal';
 import SampleTimelineModal from '../components/farmer/SampleTimelineModal';
 import SoilAnalyticsTab from '../components/farmer/SoilAnalyticsTab';
+import CropRecommendationTab from '../components/farmer/CropRecommendationTab';
 import './AuthPages.css';
 import './FarmerDashboard.css';
 
@@ -34,6 +36,7 @@ const TABS = [
   { id: 'appointments', label: 'Appointments & Samples', icon: Calendar },
   { id: 'reports', label: 'Soil Reports', icon: FileText },
   { id: 'analytics', label: 'Soil Analytics', icon: BarChart3 },
+  { id: 'crops', label: 'Crop Advisor', icon: Leaf },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'Profile', icon: User },
 ];
@@ -917,6 +920,15 @@ function FarmerDashboardPage() {
             {/* SOIL ANALYTICS TAB */}
             {activeTab === 'analytics' && (
               <SoilAnalyticsTab onOpenReport={handleOpenReport} />
+            )}
+
+            {/* CROP ADVISOR TAB */}
+            {activeTab === 'crops' && (
+              <CropRecommendationTab
+                farms={farms}
+                reports={recentReports}
+                profile={profile}
+              />
             )}
 
             {/* NOTIFICATIONS TAB */}
