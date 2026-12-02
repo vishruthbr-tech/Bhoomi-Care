@@ -11,6 +11,8 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import FarmerDashboardPage from './pages/FarmerDashboardPage';
 import LabDashboardPage from './pages/LabDashboardPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import LabsDirectoryPage from './pages/LabsDirectoryPage';
+import BookSoilTestPage from './pages/BookSoilTestPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 
 function App() {
@@ -55,22 +57,11 @@ function App() {
             path="/book-test"
             element={
               <ProtectedRoute allowedRoles={['farmer']}>
-                <PlaceholderPage
-                  title="Book a Soil Test"
-                  description="You are authenticated as a Farmer. The 4-step Soil Test Appointment Wizard will be added in the next module."
-                />
+                <BookSoilTestPage />
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/labs"
-            element={
-              <PlaceholderPage
-                title="Verified Soil Laboratories"
-                description="The searchable directory of accredited soil-testing laboratories will be connected in the next development stage."
-              />
-            }
-          />
+          <Route path="/labs" element={<LabsDirectoryPage />} />
           <Route
             path="*"
             element={

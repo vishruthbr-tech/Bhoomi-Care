@@ -66,6 +66,14 @@ CREATE TABLE IF NOT EXISTS laboratories (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE laboratories
+  ADD COLUMN IF NOT EXISTS latitude NUMERIC(9,6),
+  ADD COLUMN IF NOT EXISTS longitude NUMERIC(9,6),
+  ADD COLUMN IF NOT EXISTS services_offered JSONB NOT NULL DEFAULT '["Basic NPK + pH", "Complete Soil Health", "Micronutrient Panel"]'::jsonb,
+  ADD COLUMN IF NOT EXISTS available_time_slots JSONB NOT NULL DEFAULT '["09:00 AM - 11:00 AM", "11:00 AM - 01:00 PM", "02:00 PM - 04:00 PM", "04:00 PM - 06:00 PM"]'::jsonb,
+  ADD COLUMN IF NOT EXISTS available_weekdays JSONB NOT NULL DEFAULT '[1, 2, 3, 4, 5, 6]'::jsonb,
+  ADD COLUMN IF NOT EXISTS unavailable_dates JSONB NOT NULL DEFAULT '[]'::jsonb;
+
 -- 5. Appointments (Connects Farmers, Farms, and Laboratories)
 CREATE TABLE IF NOT EXISTS appointments (
   id SERIAL PRIMARY KEY,
@@ -110,23 +118,80 @@ CREATE TABLE IF NOT EXISTS soil_samples (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE soil_samples
+  ADD COLUMN IF NOT EXISTS sample_status VARCHAR(40) NOT NULL DEFAULT 'appointment_confirmed'
+    CHECK (sample_status IN (
+      'appointment_confirmed',
+      'sample_collected',
+      'sample_received',
+      'testing_in_progress',
+      'testing_completed',
+      'report_published'
+    )),
+  ADD COLUMN IF NOT EXISTS qr_payload TEXT;
+
+CREATE TABLE IF NOT EXISTS sample_status_history (
+  id SERIAL PRIMARY KEY,
+  sample_id INTEGER NOT NULL REFERENCES soil_samples(id) ON DELETE CASCADE,
+  status VARCHAR(40) NOT NULL CHECK (status IN (
+    'appointment_confirmed',
+    'sample_collected',
+    'sample_received',
+    'testing_in_progress',
+    'testing_completed',
+    'report_published'
+  )),
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_sample_history_sample_created ON sample_status_history(sample_id, created_at ASC);
+
 -- 7. Soil Results (1:1 measured chemical & nutrient values per soil sample)
 CREATE TABLE IF NOT EXISTS soil_results (
   id SERIAL PRIMARY KEY,
   sample_id INTEGER NOT NULL UNIQUE REFERENCES soil_samples(id) ON DELETE CASCADE,
   tested_by VARCHAR(120),
-  ph NUMERIC(4,2) NOT NULL CHECK (ph >= 0 AND ph <= 14),
-  ec NUMERIC(6,2) NOT NULL CHECK (ec >= 0),
-  organic_carbon NUMERIC(5,2) NOT NULL CHECK (organic_carbon >= 0 AND organic_carbon <= 100),
-  nitrogen NUMERIC(7,2) NOT NULL CHECK (nitrogen >= 0),
-  phosphorus NUMERIC(7,2) NOT NULL CHECK (phosphorus >= 0),
-  potassium NUMERIC(7,2) NOT NULL CHECK (potassium >= 0),
+  ph NUMERIC(4,2) CHECK (ph IS NULL OR (ph >= 0 AND ph <= 14)),
+  ec NUMERIC(6,2) CHECK (ec IS NULL OR ec >= 0),
+  organic_carbon NUMERIC(5,2) CHECK (organic_carbon IS NULL OR (organic_carbon >= 0 AND organic_carbon <= 100)),
+  nitrogen NUMERIC(7,2) CHECK (nitrogen IS NULL OR nitrogen >= 0),
+  phosphorus NUMERIC(7,2) CHECK (phosphorus IS NULL OR phosphorus >= 0),
+  potassium NUMERIC(7,2) CHECK (potassium IS NULL OR potassium >= 0),
   sulphur NUMERIC(6,2) CHECK (sulphur IS NULL OR sulphur >= 0),
   zinc NUMERIC(6,2) CHECK (zinc IS NULL OR zinc >= 0),
   iron NUMERIC(6,2) CHECK (iron IS NULL OR iron >= 0),
   boron NUMERIC(6,2) CHECK (boron IS NULL OR boron >= 0),
   tested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE soil_results
+  ALTER COLUMN ph DROP NOT NULL,
+  ALTER COLUMN ec DROP NOT NULL,
+  ALTER COLUMN organic_carbon DROP NOT NULL,
+  ALTER COLUMN nitrogen DROP NOT NULL,
+  ALTER COLUMN phosphorus DROP NOT NULL,
+  ALTER COLUMN potassium DROP NOT NULL;
+
+ALTER TABLE soil_results
+  ADD COLUMN IF NOT EXISTS result_status VARCHAR(20) NOT NULL DEFAULT 'draft'
+    CHECK (result_status IN ('draft', 'verified', 'published')),
+  ADD COLUMN IF NOT EXISTS verified_by VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS additional_parameters JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+CREATE TABLE IF NOT EXISTS soil_result_history (
+  id SERIAL PRIMARY KEY,
+  result_id INTEGER NOT NULL REFERENCES soil_results(id) ON DELETE CASCADE,
+  action VARCHAR(30) NOT NULL CHECK (action IN ('draft_saved', 'verified', 'published')),
+  actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  staff_name VARCHAR(120),
+  snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_result_history_result_created ON soil_result_history(result_id, created_at DESC);
 
 -- 8. Soil Reports (Published Soil Health Card per appointment/result)
 CREATE TABLE IF NOT EXISTS soil_reports (
@@ -199,6 +264,9 @@ CREATE INDEX IF NOT EXISTS idx_farms_farmer ON farms(farmer_id);
 CREATE INDEX IF NOT EXISTS idx_labs_district_status ON laboratories(district, verification_status);
 CREATE INDEX IF NOT EXISTS idx_appointments_lab_date_status ON appointments(lab_id, appointment_date, status);
 CREATE INDEX IF NOT EXISTS idx_appointments_farmer_created ON appointments(farmer_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_active_farm_slot
+  ON appointments(farm_id, appointment_date, time_slot)
+  WHERE status NOT IN ('cancelled', 'rejected');
 CREATE INDEX IF NOT EXISTS idx_samples_code ON soil_samples(sample_code);
 CREATE INDEX IF NOT EXISTS idx_reports_farm_published ON soil_reports(farm_id, published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read, created_at DESC);

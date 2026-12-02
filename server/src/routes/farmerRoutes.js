@@ -6,6 +6,7 @@ const {
   SOIL_TYPES,
   IRRIGATION_TYPES,
   getDashboard,
+  getAnalytics,
   getProfile,
   updateProfile,
   listFarms,
@@ -58,6 +59,7 @@ const farmValidation = [
 ];
 
 router.get('/dashboard', getDashboard);
+router.get('/analytics', getAnalytics);
 
 router.get('/profile', getProfile);
 router.put('/profile', profileValidation, validateRequest, updateProfile);

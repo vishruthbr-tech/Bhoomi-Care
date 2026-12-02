@@ -6,6 +6,10 @@ const morgan = require('morgan');
 const healthRoutes = require('./routes/healthRoutes');
 const authRoutes = require('./routes/authRoutes');
 const farmerRoutes = require('./routes/farmerRoutes');
+const labRoutes = require('./routes/labRoutes');
+const appointmentRoutes = require('./routes/appointmentRoutes');
+const sampleRoutes = require('./routes/sampleRoutes');
+const reportRoutes = require('./routes/reportRoutes');
 const portalRoutes = require('./routes/portalRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -28,6 +32,10 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/farmer', farmerRoutes);
+app.use('/api/v1/lab', labRoutes);
+app.use('/api/v1/appointments', appointmentRoutes);
+app.use('/api/v1/samples', sampleRoutes);
+app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1', portalRoutes);
 
 app.use((req, res) => {

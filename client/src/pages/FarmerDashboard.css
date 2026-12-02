@@ -439,3 +439,22 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-sample-label,
+  #printable-sample-label * {
+    visibility: visible;
+  }
+  #printable-sample-label {
+    position: fixed;
+    left: 20px;
+    top: 20px;
+    width: 340px;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

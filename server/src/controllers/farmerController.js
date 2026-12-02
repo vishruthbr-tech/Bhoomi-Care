@@ -1,4 +1,6 @@
 const { pool } = require('../config/db');
+const { loadAuthorizedReport } = require('./reportController');
+const { interpretSoilParameters } = require('../services/reportService');
 
 const SOIL_TYPES = ['Alluvial', 'Black', 'Red', 'Laterite', 'Sandy', 'Loamy', 'Clay', 'Other'];
 const IRRIGATION_TYPES = ['Rainfed', 'Canal', 'Borewell', 'Drip', 'Sprinkler', 'Other'];
@@ -86,7 +88,7 @@ async function getDashboard(req, res, next) {
                 a.appointment_date, a.collection_type,
                 fm.farm_name, l.lab_name,
                 ss.id AS sample_id, ss.sample_code, ss.collector_name,
-                ss.collected_at, ss.received_at, ss.sample_condition, ss.notes
+                ss.collected_at, ss.received_at, ss.sample_condition, ss.sample_status, ss.notes
          FROM appointments a
          JOIN farms fm ON fm.id = a.farm_id
          JOIN laboratories l ON l.id = a.lab_id
@@ -447,55 +449,14 @@ async function getReportDetail(req, res, next) {
       return res.status(400).json({ success: false, message: 'Invalid report ID.' });
     }
 
-    const reportRes = await pool.query(
-      `SELECT r.id, r.report_code, r.health_score, r.overall_status, r.lab_remarks,
-              r.report_pdf_url, r.published_at,
-              fm.farm_name, fm.area_acres, fm.soil_type, fm.district, fm.state,
-              l.lab_name, l.contact_phone AS lab_phone,
-              a.booking_code, a.test_package, a.appointment_date,
-              sr.tested_by, sr.ph, sr.ec, sr.organic_carbon, sr.nitrogen,
-              sr.phosphorus, sr.potassium, sr.sulphur, sr.zinc, sr.iron, sr.boron, sr.tested_at
-       FROM soil_reports r
-       JOIN appointments a ON a.id = r.appointment_id
-       JOIN farms fm ON fm.id = r.farm_id
-       JOIN laboratories l ON l.id = r.lab_id
-       JOIN soil_results sr ON sr.id = r.result_id
-       WHERE r.id = $1 AND a.farmer_id = $2`,
-      [reportId, req.user.farmerId]
-    );
-
-    if (reportRes.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Soil report not found.',
-      });
+    const result = await loadAuthorizedReport(reportId, req.user);
+    if (result.status !== 200) {
+      return res.status(result.status).json({ success: false, message: result.message });
     }
-
-    const [cropsRes, fertilizersRes] = await Promise.all([
-      pool.query(
-        `SELECT id, crop_name, season, suitability_score, suitability_level, rationale
-         FROM crop_recommendations
-         WHERE report_id = $1
-         ORDER BY suitability_score DESC`,
-        [reportId]
-      ),
-      pool.query(
-        `SELECT id, nutrient_or_amendment, current_level, recommended_product,
-                dosage_per_acre, application_timing, organic_alternative
-         FROM fertilizer_guidelines
-         WHERE report_id = $1
-         ORDER BY id ASC`,
-        [reportId]
-      ),
-    ]);
 
     return res.status(200).json({
       success: true,
-      data: {
-        report: reportRes.rows[0],
-        cropRecommendations: cropsRes.rows,
-        fertilizerGuidelines: fertilizersRes.rows,
-      },
+      data: result.data,
     });
   } catch (err) {
     return next(err);
@@ -575,10 +536,157 @@ async function markAllNotificationsRead(req, res, next) {
   }
 }
 
+/**
+ * GET /api/v1/farmer/analytics
+ * Returns farm-wise report history, Chart.js time-series, validated parameter classifications,
+ * and previous-vs-current report comparison from real PostgreSQL records.
+ */
+async function getAnalytics(req, res, next) {
+  try {
+    const farmerId = req.user.farmerId;
+    const farmId = req.query.farmId ? Number(req.query.farmId) : null;
+    const reportId = req.query.reportId ? Number(req.query.reportId) : null;
+    const compareReportId = req.query.compareReportId ? Number(req.query.compareReportId) : null;
+
+    const farmsRes = await pool.query(
+      `SELECT id, farm_name, area_acres, soil_type, district, state
+       FROM farms
+       WHERE farmer_id = $1 AND is_archived = FALSE
+       ORDER BY created_at DESC`,
+      [farmerId]
+    );
+    const farms = farmsRes.rows;
+
+    if (farmId !== null) {
+      if (!Number.isInteger(farmId) || farmId <= 0) {
+        return res.status(400).json({ success: false, message: 'Invalid farm ID.' });
+      }
+      if (!farms.some((f) => f.id === farmId)) {
+        return res.status(404).json({ success: false, message: 'Farm not found.' });
+      }
+    }
+
+    const params = [farmerId];
+    let farmFilterSql = '';
+    if (farmId !== null) {
+      params.push(farmId);
+      farmFilterSql = `AND r.farm_id = $${params.length}`;
+    }
+
+    const reportsRes = await pool.query(
+      `SELECT r.id, r.report_code, r.farm_id, r.health_score, r.overall_status,
+              r.lab_remarks, r.published_at,
+              fm.farm_name, fm.soil_type, fm.area_acres,
+              l.lab_name, a.booking_code, ss.sample_code,
+              sr.tested_by, sr.verified_by, sr.result_status, sr.tested_at,
+              sr.ph, sr.ec, sr.organic_carbon, sr.nitrogen, sr.phosphorus, sr.potassium,
+              sr.sulphur, sr.zinc, sr.iron, sr.boron, sr.additional_parameters
+       FROM soil_reports r
+       JOIN appointments a ON a.id = r.appointment_id
+       JOIN farms fm ON fm.id = r.farm_id
+       JOIN laboratories l ON l.id = r.lab_id
+       JOIN soil_samples ss ON ss.appointment_id = a.id
+       JOIN soil_results sr ON sr.id = r.result_id
+       WHERE a.farmer_id = $1
+         AND sr.result_status IN ('verified', 'published')
+         ${farmFilterSql}
+       ORDER BY r.published_at DESC, r.id DESC`,
+      params
+    );
+
+    const reports = reportsRes.rows;
+    if (reports.length === 0) {
+      return res.status(200).json({
+        success: true,
+        data: {
+          farms,
+          reports: [],
+          selectedReport: null,
+          previousReport: null,
+          comparison: [],
+          timeSeries: [],
+        },
+      });
+    }
+
+    const selected =
+      (reportId ? reports.find((r) => r.id === reportId) : null) || reports[0];
+
+    const selectedIdx = reports.findIndex((r) => r.id === selected.id);
+    const previous =
+      (compareReportId
+        ? reports.find((r) => r.id === compareReportId && r.id !== selected.id)
+        : null) ||
+      reports[selectedIdx + 1] ||
+      null;
+
+    const selectedParams = interpretSoilParameters(selected);
+    const previousParams = previous ? interpretSoilParameters(previous) : [];
+    const prevMap = new Map(previousParams.map((p) => [p.key, p]));
+
+    const comparison = selectedParams.map((curr) => {
+      const prev = prevMap.get(curr.key) || null;
+      const delta = prev !== null ? Number((curr.value - prev.value).toFixed(2)) : null;
+      return {
+        key: curr.key,
+        parameter: curr.parameter,
+        unit: curr.unit,
+        referenceRange: curr.referenceRange,
+        currentValue: curr.value,
+        currentStatus: curr.status,
+        currentInterpretation: curr.interpretation,
+        previousValue: prev ? prev.value : null,
+        previousStatus: prev ? prev.status : null,
+        delta,
+      };
+    });
+
+    const timeSeries = [...reports].reverse().map((r) => ({
+      reportId: r.id,
+      reportCode: r.report_code,
+      farmId: r.farm_id,
+      farmName: r.farm_name,
+      publishedAt: r.published_at,
+      testedAt: r.tested_at,
+      healthScore: r.health_score,
+      overallStatus: r.overall_status,
+      ph: Number(r.ph),
+      ec: Number(r.ec),
+      organicCarbon: Number(r.organic_carbon),
+      nitrogen: Number(r.nitrogen),
+      phosphorus: Number(r.phosphorus),
+      potassium: Number(r.potassium),
+    }));
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        farms,
+        reports,
+        selectedReport: {
+          ...selected,
+          parameters: selectedParams,
+        },
+        previousReport: previous
+          ? {
+              ...previous,
+              parameters: previousParams,
+            }
+          : null,
+        comparison,
+        timeSeries,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   SOIL_TYPES,
   IRRIGATION_TYPES,
   getDashboard,
+  getAnalytics,
   getProfile,
   updateProfile,
   listFarms,

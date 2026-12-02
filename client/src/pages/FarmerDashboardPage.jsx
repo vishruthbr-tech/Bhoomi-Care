@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  BarChart3,
   Bell,
   Calendar,
   CheckCheck,
@@ -21,6 +22,9 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import FarmModal from '../components/farmer/FarmModal';
 import ReportDetailModal from '../components/farmer/ReportDetailModal';
+import RescheduleModal from '../components/farmer/RescheduleModal';
+import SampleTimelineModal from '../components/farmer/SampleTimelineModal';
+import SoilAnalyticsTab from '../components/farmer/SoilAnalyticsTab';
 import './AuthPages.css';
 import './FarmerDashboard.css';
 
@@ -29,6 +33,7 @@ const TABS = [
   { id: 'farms', label: 'My Farms', icon: Sprout },
   { id: 'appointments', label: 'Appointments & Samples', icon: Calendar },
   { id: 'reports', label: 'Soil Reports', icon: FileText },
+  { id: 'analytics', label: 'Soil Analytics', icon: BarChart3 },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'Profile', icon: User },
 ];
@@ -102,6 +107,13 @@ function FarmerDashboardPage() {
   const [reportLoading, setReportLoading] = useState(false);
   const [selectedReport, setSelectedReport] = useState(null);
 
+  const [bookingHistory, setBookingHistory] = useState([]);
+  const [rescheduleAppt, setRescheduleAppt] = useState(null);
+
+  const [sampleModalOpen, setSampleModalOpen] = useState(false);
+  const [sampleLoading, setSampleLoading] = useState(false);
+  const [selectedSample, setSelectedSample] = useState(null);
+
   const [profileForm, setProfileForm] = useState({
     fullName: '',
     phone: '',
@@ -116,9 +128,13 @@ function FarmerDashboardPage() {
   const loadDashboard = useCallback(async () => {
     try {
       setError('');
-      const res = await api.get('/farmer/dashboard');
+      const [res, historyRes] = await Promise.all([
+        api.get('/farmer/dashboard'),
+        api.get('/appointments/my'),
+      ]);
       const data = res.data.data;
       setDashboard(data);
+      setBookingHistory(historyRes.data.data.appointments || []);
       if (data.profile) {
         setProfileForm({
           fullName: data.profile.full_name || '',
@@ -175,6 +191,39 @@ function FarmerDashboardPage() {
       await loadDashboard();
     } catch (err) {
       setError(err.response?.data?.message || 'Could not remove farm.');
+    }
+  }
+
+  async function handleCancelAppointment(appt) {
+    const reason = window.prompt(
+      `Cancel booking ${appt.booking_code}? Enter an optional reason:`
+    );
+    if (reason === null) return;
+    setError('');
+    setFeedback('');
+    try {
+      const res = await api.patch(`/appointments/${appt.id}/cancel`, {
+        reason: reason.trim() || undefined,
+      });
+      setFeedback(res.data.message || 'Appointment cancelled.');
+      await loadDashboard();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not cancel appointment.');
+    }
+  }
+
+  async function handleTrackSample(sampleCode) {
+    setSampleModalOpen(true);
+    setSampleLoading(true);
+    setSelectedSample(null);
+    try {
+      const res = await api.get(`/samples/${encodeURIComponent(sampleCode)}/track`);
+      setSelectedSample(res.data.data.sample);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not load sample tracking timeline.');
+      setSampleModalOpen(false);
+    } finally {
+      setSampleLoading(false);
     }
   }
 
@@ -621,77 +670,181 @@ function FarmerDashboardPage() {
 
             {/* APPOINTMENTS & SAMPLES TAB */}
             {activeTab === 'appointments' && (
-              <div className="fd-grid-2">
-                <div className="fd-panel">
-                  <div className="fd-panel-header">
-                    <h2>
-                      <Calendar size={18} />
-                      Upcoming Appointments
-                    </h2>
-                    <Link to="/book-test" className="btn btn-primary fd-btn-sm">
-                      Book Test
-                    </Link>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div className="fd-grid-2">
+                  <div className="fd-panel">
+                    <div className="fd-panel-header">
+                      <h2>
+                        <Calendar size={18} />
+                        Upcoming Appointments
+                      </h2>
+                      <Link to="/book-test" className="btn btn-primary fd-btn-sm">
+                        Book Test
+                      </Link>
+                    </div>
+                    {upcomingAppointments.length === 0 ? (
+                      <div className="fd-empty">No upcoming soil test appointments.</div>
+                    ) : (
+                      <div className="fd-list">
+                        {upcomingAppointments.map((appt) => (
+                          <div key={appt.id} className="fd-list-item">
+                            <div>
+                              <div className="fd-list-title">
+                                {appt.booking_code} — {appt.farm_name}
+                              </div>
+                              <div className="fd-list-sub">
+                                {appt.test_package} · {formatDate(appt.appointment_date)} (
+                                {appt.time_slot})
+                              </div>
+                              <div className="fd-list-sub">
+                                Lab: {appt.lab_name} ({appt.lab_district}) ·{' '}
+                                {formatStatusLabel(appt.collection_type)}
+                              </div>
+                              {['pending', 'confirmed'].includes(appt.status) && (
+                                <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary fd-btn-sm"
+                                    onClick={() => setRescheduleAppt(appt)}
+                                  >
+                                    Reschedule
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn fd-btn-sm fd-btn-danger"
+                                    onClick={() => handleCancelAppointment(appt)}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            <span className={getStatusPillClass(appt.status)}>
+                              {formatStatusLabel(appt.status)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {upcomingAppointments.length === 0 ? (
-                    <div className="fd-empty">No upcoming soil test appointments.</div>
-                  ) : (
-                    <div className="fd-list">
-                      {upcomingAppointments.map((appt) => (
-                        <div key={appt.id} className="fd-list-item">
-                          <div>
-                            <div className="fd-list-title">
-                              {appt.booking_code} — {appt.farm_name}
+
+                  <div className="fd-panel">
+                    <div className="fd-panel-header">
+                      <h2>
+                        <FlaskConical size={18} />
+                        Sample Tracking Summary
+                      </h2>
+                    </div>
+                    {sampleTracking.length === 0 ? (
+                      <div className="fd-empty">No soil samples tracked yet.</div>
+                    ) : (
+                      <div className="fd-list">
+                        {sampleTracking.map((s) => (
+                          <div key={s.appointment_id} className="fd-list-item">
+                            <div>
+                              <div className="fd-list-title">
+                                {s.sample_code || 'Awaiting Collection'} · {s.farm_name}
+                              </div>
+                              <div className="fd-list-sub">
+                                Booking: {s.booking_code} · Lab: {s.lab_name}
+                              </div>
+                              <div className="fd-list-sub">
+                                {s.collected_at
+                                  ? `Collected: ${formatDate(s.collected_at)}`
+                                  : `Scheduled: ${formatDate(s.appointment_date)}`}
+                                {s.sample_condition ? ` · Condition: ${s.sample_condition}` : ''}
+                              </div>
                             </div>
-                            <div className="fd-list-sub">
-                              {appt.test_package} · {formatDate(appt.appointment_date)} (
-                              {appt.time_slot})
-                            </div>
-                            <div className="fd-list-sub">
-                              Lab: {appt.lab_name} ({appt.lab_district}) ·{' '}
-                              {formatStatusLabel(appt.collection_type)}
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+                              <span className={getStatusPillClass(s.appointment_status)}>
+                                {formatStatusLabel(s.sample_status || s.appointment_status)}
+                              </span>
+                              {s.sample_code && (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary fd-btn-sm"
+                                  onClick={() => handleTrackSample(s.sample_code)}
+                                >
+                                  Track Sample
+                                </button>
+                              )}
                             </div>
                           </div>
-                          <span className={getStatusPillClass(appt.status)}>
-                            {formatStatusLabel(appt.status)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="fd-panel">
                   <div className="fd-panel-header">
                     <h2>
-                      <FlaskConical size={18} />
-                      Sample Tracking Summary
+                      <Calendar size={18} />
+                      Complete Booking History ({bookingHistory.length})
                     </h2>
                   </div>
-                  {sampleTracking.length === 0 ? (
-                    <div className="fd-empty">No soil samples tracked yet.</div>
+                  {bookingHistory.length === 0 ? (
+                    <div className="fd-empty">No booking history yet.</div>
                   ) : (
-                    <div className="fd-list">
-                      {sampleTracking.map((s) => (
-                        <div key={s.appointment_id} className="fd-list-item">
-                          <div>
-                            <div className="fd-list-title">
-                              {s.sample_code || 'Awaiting Collection'} · {s.farm_name}
-                            </div>
-                            <div className="fd-list-sub">
-                              Booking: {s.booking_code} · Lab: {s.lab_name}
-                            </div>
-                            <div className="fd-list-sub">
-                              {s.collected_at
-                                ? `Collected: ${formatDate(s.collected_at)}`
-                                : `Scheduled: ${formatDate(s.appointment_date)}`}
-                              {s.sample_condition ? ` · Condition: ${s.sample_condition}` : ''}
-                            </div>
-                          </div>
-                          <span className={getStatusPillClass(s.appointment_status)}>
-                            {formatStatusLabel(s.appointment_status)}
-                          </span>
-                        </div>
-                      ))}
+                    <div className="admin-table-wrap">
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>Booking ID</th>
+                            <th>Farm</th>
+                            <th>Laboratory</th>
+                            <th>Date &amp; Slot</th>
+                            <th>Package</th>
+                            <th>Fee</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {bookingHistory.map((b) => (
+                            <tr key={b.id}>
+                              <td>
+                                <strong>{b.booking_code}</strong>
+                              </td>
+                              <td>{b.farm_name}</td>
+                              <td>{b.lab_name}</td>
+                              <td>
+                                {formatDate(b.appointment_date)}
+                                <div className="fd-list-sub">{b.time_slot}</div>
+                              </td>
+                              <td>{b.test_package}</td>
+                              <td>₹{b.total_fee}</td>
+                              <td>
+                                <span className={getStatusPillClass(b.status)}>
+                                  {formatStatusLabel(b.status)}
+                                </span>
+                              </td>
+                              <td>
+                                {['pending', 'confirmed'].includes(b.status) ? (
+                                  <div style={{ display: 'flex', gap: '6px' }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary fd-btn-sm"
+                                      onClick={() => setRescheduleAppt(b)}
+                                    >
+                                      Reschedule
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn fd-btn-sm fd-btn-danger"
+                                      onClick={() => handleCancelAppointment(b)}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="fd-list-sub">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
                 </div>
@@ -759,6 +912,11 @@ function FarmerDashboardPage() {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* SOIL ANALYTICS TAB */}
+            {activeTab === 'analytics' && (
+              <SoilAnalyticsTab onOpenReport={handleOpenReport} />
             )}
 
             {/* NOTIFICATIONS TAB */}
@@ -947,6 +1105,26 @@ function FarmerDashboardPage() {
           onClose={() => {
             setReportModalOpen(false);
             setSelectedReport(null);
+          }}
+        />
+      )}
+
+      <RescheduleModal
+        appointment={rescheduleAppt}
+        onClose={() => setRescheduleAppt(null)}
+        onRescheduled={async (msg) => {
+          setFeedback(msg || 'Appointment rescheduled.');
+          await loadDashboard();
+        }}
+      />
+
+      {sampleModalOpen && (
+        <SampleTimelineModal
+          sampleData={selectedSample}
+          loading={sampleLoading}
+          onClose={() => {
+            setSampleModalOpen(false);
+            setSelectedSample(null);
           }}
         />
       )}

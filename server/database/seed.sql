@@ -161,6 +161,13 @@ JOIN soil_results sr ON sr.sample_id = ss.id
 WHERE a.booking_code = 'SS-2026-0001'
 ON CONFLICT (report_code) DO NOTHING;
 
+UPDATE soil_results
+SET result_status = 'published',
+    verified_by = 'Dr. Meera Desai (Lab Director)',
+    verified_at = NOW() - INTERVAL '4 days'
+WHERE id IN (SELECT result_id FROM soil_reports)
+  AND result_status = 'draft';
+
 -- 9. Crop Recommendations
 INSERT INTO crop_recommendations (report_id, crop_name, season, suitability_score, suitability_level, rationale)
 SELECT id, 'Wheat', 'Rabi', 90, 'high', 'Neutral pH (6.85) and alluvial loamy texture are ideal for Wheat.'

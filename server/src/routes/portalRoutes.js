@@ -10,34 +10,6 @@ const {
 
 const router = express.Router();
 
-// Laboratory status dashboard (accessible while pending so lab can check application status)
-router.get(
-  '/lab/dashboard',
-  authenticateToken,
-  authorizeRoles('lab'),
-  async (req, res, next) => {
-    try {
-      const apptRes = await pool.query(
-        `SELECT COUNT(*)::int AS appointment_count FROM appointments WHERE lab_id = $1`,
-        [req.user.labId]
-      );
-
-      res.status(200).json({
-        success: true,
-        data: {
-          user: req.user,
-          verificationStatus: req.user.verificationStatus,
-          stats: {
-            appointments: apptRes.rows[0].appointment_count,
-          },
-        },
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
 // Approved-lab-only management endpoints (strictly blocked for pending/rejected/suspended labs)
 router.get(
   '/lab/operations',
@@ -50,31 +22,6 @@ router.get(
       message: 'Verified laboratory operations unlocked.',
       data: { labId: req.user.labId },
     });
-  }
-);
-
-router.get(
-  '/lab/appointments',
-  authenticateToken,
-  authorizeRoles('lab'),
-  requireApprovedLab,
-  async (req, res, next) => {
-    try {
-      const appts = await pool.query(
-        `SELECT a.id, a.booking_code, a.appointment_date, a.time_slot, a.status,
-                fm.farm_name, u.full_name AS farmer_name
-         FROM appointments a
-         JOIN farms fm ON fm.id = a.farm_id
-         JOIN farmers f ON f.id = a.farmer_id
-         JOIN users u ON u.id = f.user_id
-         WHERE a.lab_id = $1
-         ORDER BY a.appointment_date DESC`,
-        [req.user.labId]
-      );
-      res.status(200).json({ success: true, data: { appointments: appts.rows } });
-    } catch (err) {
-      next(err);
-    }
   }
 );
 

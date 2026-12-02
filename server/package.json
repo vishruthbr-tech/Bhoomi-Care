@@ -10,7 +10,13 @@
     "db:test": "node database/testCrud.js",
     "test:auth": "node tests/auth.test.js",
     "test:farmer": "node tests/farmerDashboard.test.js",
-    "test": "node tests/auth.test.js && node tests/farmerDashboard.test.js"
+    "test:lab": "node tests/labDashboard.test.js",
+    "test:appointments": "node tests/appointments.test.js",
+    "test:samples": "node tests/samplesQr.test.js",
+    "test:results": "node tests/labResults.test.js",
+    "test:reports": "node tests/reports.test.js",
+    "test:analytics": "node tests/analytics.test.js",
+    "test": "node tests/auth.test.js && node tests/farmerDashboard.test.js && node tests/labDashboard.test.js && node tests/appointments.test.js && node tests/samplesQr.test.js && node tests/labResults.test.js && node tests/reports.test.js && node tests/analytics.test.js"
   },
   "keywords": [],
   "author": "",
@@ -27,7 +33,8 @@
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
     "pdfkit": "^0.21.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "embedded-postgres": "^19.0.0-beta.20",

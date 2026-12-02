@@ -24,6 +24,9 @@ npm-debug.log*
 server/uploads/*
 !server/uploads/.gitkeep
 
+# Local embedded PostgreSQL dev data
+.pgdata/
+
 # OS & Editor files
 .DS_Store
 Thumbs.db
