@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BookmarkCheck, Info, Leaf, Sprout, Trash2 } from 'lucide-react';
 import api from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 
 const SOIL_TYPES = ['Alluvial', 'Black', 'Red', 'Laterite', 'Sandy', 'Loamy', 'Clay', 'Other'];
 const IRRIGATION_TYPES = ['Rainfed', 'Canal', 'Borewell', 'Drip', 'Sprinkler', 'Other'];
@@ -19,6 +20,7 @@ function getLevelPill(level) {
 }
 
 function CropRecommendationTab({ farms = [], reports = [], profile = null }) {
+  const { t } = useLanguage();
   const [catalog, setCatalog] = useState([]);
   const [savedList, setSavedList] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState('');
@@ -177,7 +179,7 @@ function CropRecommendationTab({ farms = [], reports = [], profile = null }) {
         <div className="fd-panel-header">
           <h2>
             <Leaf size={18} />
-            Smart Crop Recommendation Advisor
+            {t('crops.title')}
           </h2>
         </div>
 

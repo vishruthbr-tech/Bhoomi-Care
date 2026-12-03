@@ -17,7 +17,8 @@
     "test:reports": "node tests/reports.test.js",
     "test:analytics": "node tests/analytics.test.js",
     "test:recommendations": "node tests/recommendations.test.js",
-    "test": "node tests/auth.test.js && node tests/farmerDashboard.test.js && node tests/labDashboard.test.js && node tests/appointments.test.js && node tests/samplesQr.test.js && node tests/labResults.test.js && node tests/reports.test.js && node tests/analytics.test.js && node tests/recommendations.test.js"
+    "test:fertilizer": "node tests/fertilizer.test.js",
+    "test": "node tests/auth.test.js && node tests/farmerDashboard.test.js && node tests/labDashboard.test.js && node tests/appointments.test.js && node tests/samplesQr.test.js && node tests/labResults.test.js && node tests/reports.test.js && node tests/analytics.test.js && node tests/recommendations.test.js && node tests/fertilizer.test.js"
   },
   "keywords": [],
   "author": "",

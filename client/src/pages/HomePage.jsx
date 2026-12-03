@@ -22,6 +22,7 @@ import SectionHeader from '../components/SectionHeader';
 import FeatureCard from '../components/FeatureCard';
 import FaqAccordion from '../components/FaqAccordion';
 import ContactForm from '../components/ContactForm';
+import { useLanguage } from '../context/LanguageContext';
 import './HomePage.css';
 
 const HOW_IT_WORKS_STEPS = [
@@ -156,6 +157,7 @@ const FAQ_ITEMS = [
 
 function HomePage() {
   const location = useLocation();
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (location.hash) {
@@ -173,21 +175,18 @@ function HomePage() {
       <section className="hero-section">
         <div className="container hero-grid">
           <div className="hero-content">
-            <span className="section-eyebrow">Smart Soil Health Portal</span>
-            <h1>Understand Your Soil, Grow Smarter</h1>
-            <p className="hero-subtitle">
-              Book soil testing appointments with verified laboratories, track your sample step by
-              step, and receive clear crop and fertilizer recommendations for every farm plot.
-            </p>
+            <span className="section-eyebrow">{t('home.eyebrow')}</span>
+            <h1>{t('home.heroTitle')}</h1>
+            <p className="hero-subtitle">{t('home.heroSubtitle')}</p>
 
             <div className="hero-actions">
               <Link to="/book-test" className="btn btn-primary">
                 <CalendarCheck size={20} aria-hidden="true" />
-                Book Soil Test
+                {t('home.bookTest')}
               </Link>
               <Link to="/labs" className="btn btn-secondary">
                 <MapPin size={20} aria-hidden="true" />
-                Find Laboratories
+                {t('home.findLabs')}
               </Link>
             </div>
 

@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Sprout, X } from 'lucide-react';
+import { Globe, LogOut, Menu, Sprout, X } from 'lucide-react';
 import { getDashboardPath, useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import './Navbar.css';
 
 const NAV_LINKS = [
-  { label: 'About', hash: 'about' },
-  { label: 'How It Works', hash: 'how-it-works' },
-  { label: 'Services', hash: 'services' },
-  { label: 'Laboratories', to: '/labs' },
-  { label: 'FAQ', hash: 'faq' },
-  { label: 'Contact', hash: 'contact' },
+  { key: 'nav.about', hash: 'about' },
+  { key: 'nav.howItWorks', hash: 'how-it-works' },
+  { key: 'nav.services', hash: 'services' },
+  { key: 'nav.labs', to: '/labs' },
+  { key: 'nav.faq', hash: 'faq' },
+  { key: 'nav.contact', hash: 'contact' },
 ];
 
 function Navbar() {
@@ -18,6 +19,7 @@ function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
+  const { language, setLanguage, languages, t } = useLanguage();
 
   function handleSectionNav(hash) {
     setMenuOpen(false);
@@ -45,8 +47,8 @@ function Navbar() {
             <Sprout size={24} />
           </span>
           <span className="brand-text">
-            <strong>Smart Soil</strong>
-            <small>Soil Health Portal</small>
+            <strong>{t('brand.name')}</strong>
+            <small>{t('brand.tagline')}</small>
           </span>
         </Link>
 
@@ -64,24 +66,56 @@ function Navbar() {
           {NAV_LINKS.map((item) =>
             item.to ? (
               <Link
-                key={item.label}
+                key={item.key}
                 to={item.to}
                 className="nav-link"
                 onClick={() => setMenuOpen(false)}
               >
-                {item.label}
+                {t(item.key)}
               </Link>
             ) : (
               <button
-                key={item.label}
+                key={item.key}
                 type="button"
                 className="nav-link nav-link-btn"
                 onClick={() => handleSectionNav(item.hash)}
               >
-                {item.label}
+                {t(item.key)}
               </button>
             )
           )}
+
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              fontSize: '0.88rem',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <Globe size={15} aria-hidden="true" />
+            <select
+              aria-label={t('nav.language')}
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              style={{
+                padding: '6px 8px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border)',
+                backgroundColor: 'var(--white)',
+                fontSize: '0.86rem',
+                fontFamily: 'inherit',
+                cursor: 'pointer',
+              }}
+            >
+              {languages.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeLabel}
+                </option>
+              ))}
+            </select>
+          </label>
 
           {isAuthenticated ? (
             <>
@@ -90,7 +124,7 @@ function Navbar() {
                 className="btn btn-primary nav-cta"
                 onClick={() => setMenuOpen(false)}
               >
-                Dashboard
+                {t('nav.dashboard')}
               </Link>
               <button
                 type="button"
@@ -98,7 +132,7 @@ function Navbar() {
                 onClick={handleLogout}
               >
                 <LogOut size={16} aria-hidden="true" />
-                Logout
+                {t('nav.logout')}
               </button>
             </>
           ) : (
@@ -108,14 +142,14 @@ function Navbar() {
                 className="btn btn-secondary nav-cta"
                 onClick={() => setMenuOpen(false)}
               >
-                Sign In
+                {t('nav.signIn')}
               </Link>
               <Link
                 to="/register"
                 className="btn btn-primary nav-cta"
                 onClick={() => setMenuOpen(false)}
               >
-                Register
+                {t('nav.register')}
               </Link>
             </>
           )}

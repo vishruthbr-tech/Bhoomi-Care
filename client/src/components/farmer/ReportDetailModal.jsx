@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download, X } from 'lucide-react';
 import api from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 
 function formatDate(val) {
   if (!val) return '—';
@@ -12,6 +13,7 @@ function formatDate(val) {
 }
 
 function ReportDetailModal({ reportData, loading, onClose }) {
+  const { t } = useLanguage();
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
 
@@ -50,8 +52,8 @@ function ReportDetailModal({ reportData, loading, onClose }) {
         <div className="fd-modal-header">
           <h2>
             {loading
-              ? 'Loading Digital Soil Report...'
-              : `Digital Soil Health Report · ${report.report_code}`}
+              ? t('common.loading')
+              : `${t('report.title')} · ${report.report_code}`}
           </h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {!loading && report && (
@@ -62,7 +64,7 @@ function ReportDetailModal({ reportData, loading, onClose }) {
                 disabled={downloading}
               >
                 <Download size={15} />
-                {downloading ? 'Generating PDF...' : 'Download PDF'}
+                {downloading ? t('common.loading') : t('report.downloadPdf')}
               </button>
             )}
             <button type="button" className="fd-close-btn" onClick={onClose} aria-label="Close report">
@@ -118,7 +120,7 @@ function ReportDetailModal({ reportData, loading, onClose }) {
             <div className="auth-grid-2">
               <div className="fd-list-item">
                 <div>
-                  <div className="fd-list-title">Farmer &amp; Farm Identification</div>
+                  <div className="fd-list-title">{t('report.farmerSection')}</div>
                   <div className="fd-list-sub">
                     <strong>{report.farmer_name}</strong> ({report.farmer_phone || '—'})
                   </div>
@@ -135,7 +137,7 @@ function ReportDetailModal({ reportData, loading, onClose }) {
 
               <div className="fd-list-item">
                 <div>
-                  <div className="fd-list-title">Laboratory Details</div>
+                  <div className="fd-list-title">{t('report.labSection')}</div>
                   <div className="fd-list-sub">
                     <strong>{report.lab_name}</strong>
                   </div>
@@ -152,17 +154,17 @@ function ReportDetailModal({ reportData, loading, onClose }) {
             {/* Soil Parameter Analysis Table */}
             <div>
               <h3 style={{ margin: '0 0 8px', fontSize: '1rem', color: 'var(--green-900)' }}>
-                Soil Parameter Analysis &amp; Interpretations
+                {t('report.analysisSection')}
               </h3>
               <div className="admin-table-wrap">
                 <table className="admin-table">
                   <thead>
                     <tr>
-                      <th>Parameter</th>
-                      <th>Measured</th>
-                      <th>Unit</th>
-                      <th>Reference Range</th>
-                      <th>Interpretation</th>
+                      <th>{t('report.colParameter')}</th>
+                      <th>{t('report.colMeasured')}</th>
+                      <th>{t('report.colUnit')}</th>
+                      <th>{t('report.colReference')}</th>
+                      <th>{t('report.colInterpretation')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -177,7 +179,8 @@ function ReportDetailModal({ reportData, loading, onClose }) {
                         <td>{p.unit}</td>
                         <td>{p.referenceRange}</td>
                         <td>
-                          <strong>{p.status}:</strong> {p.interpretation}
+                          <strong>{t(`report.status.${p.status}`, p.status)}:</strong>{' '}
+                          {p.interpretation}
                         </td>
                       </tr>
                     ))}
@@ -189,7 +192,7 @@ function ReportDetailModal({ reportData, loading, onClose }) {
             {/* Laboratory Verification Details */}
             <div className="fd-list-item" style={{ backgroundColor: 'var(--green-50)' }}>
               <div>
-                <div className="fd-list-title">Laboratory Verification Details</div>
+                <div className="fd-list-title">{t('report.verificationSection')}</div>
                 <div className="fd-list-sub">
                   Tested By: <strong>{report.tested_by || '—'}</strong> · Verified By:{' '}
                   <strong>{report.verified_by || report.tested_by || '—'}</strong> (

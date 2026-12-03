@@ -1,30 +1,29 @@
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Phone, Sprout } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 import './Footer.css';
 
 function Footer() {
+  const { t } = useLanguage();
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
         <div className="footer-brand">
           <div className="footer-logo">
             <Sprout size={22} aria-hidden="true" />
-            <strong>Smart Soil</strong>
+            <strong>{t('brand.name')}</strong>
           </div>
-          <p>
-            Connecting farmers with verified soil-testing laboratories for healthier crops,
-            balanced fertilizer use, and sustainable farming.
-          </p>
+          <p>{t('footer.tagline')}</p>
         </div>
 
         <div>
-          <h4>Quick Links</h4>
+          <h4>{t('nav.services')}</h4>
           <ul className="footer-list">
-            <li><Link to="/">Home</Link></li>
-            <li><Link to="/book-test">Book Soil Test</Link></li>
-            <li><Link to="/labs">Find Laboratories</Link></li>
-            <li><a href="/#how-it-works">How It Works</a></li>
-            <li><a href="/#faq">FAQ</a></li>
+            <li><Link to="/">{t('brand.name')}</Link></li>
+            <li><Link to="/book-test">{t('farmer.bookSoilTest')}</Link></li>
+            <li><Link to="/labs">{t('nav.labs')}</Link></li>
+            <li><a href="/#how-it-works">{t('nav.howItWorks')}</a></li>
+            <li><a href="/#faq">{t('nav.faq')}</a></li>
           </ul>
         </div>
 

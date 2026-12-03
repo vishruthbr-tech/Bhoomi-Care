@@ -300,3 +300,21 @@ CREATE TABLE IF NOT EXISTS saved_crop_recommendations (
 
 CREATE INDEX IF NOT EXISTS idx_saved_recommendations_farmer ON saved_crop_recommendations(farmer_id, created_at DESC);
 
+-- 15. Fertilizer Calculations History (Farmer-saved fertilizer calculator results)
+CREATE TABLE IF NOT EXISTS fertilizer_calculations (
+  id SERIAL PRIMARY KEY,
+  farmer_id INTEGER NOT NULL REFERENCES farmers(id) ON DELETE CASCADE,
+  farm_id INTEGER REFERENCES farms(id) ON DELETE SET NULL,
+  report_id INTEGER REFERENCES soil_reports(id) ON DELETE SET NULL,
+  crop_name VARCHAR(100) NOT NULL,
+  area_value NUMERIC(8,2) NOT NULL CHECK (area_value > 0),
+  area_unit VARCHAR(20) NOT NULL CHECK (area_unit IN ('acres', 'hectares', 'bigha')),
+  area_hectares NUMERIC(10,4) NOT NULL,
+  laboratory_measurements JSONB NOT NULL,
+  calculated_guidance JSONB NOT NULL,
+  verification_disclaimer TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_fertilizer_calc_farmer ON fertilizer_calculations(farmer_id, created_at DESC);
+

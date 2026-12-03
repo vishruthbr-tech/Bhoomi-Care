@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FlaskConical, Sprout, UserPlus } from 'lucide-react';
 import { getDashboardPath, useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import './AuthPages.css';
 
 function RegisterPage() {
@@ -20,6 +21,7 @@ function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const { register } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   function handleChange(e) {
@@ -36,7 +38,7 @@ function RegisterPage() {
       return;
     }
     if (form.password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError(t('validation.passwordMin'));
       return;
     }
     if (form.password !== form.confirmPassword) {
@@ -76,8 +78,8 @@ function RegisterPage() {
             <div className="feature-icon-box" style={{ margin: '0 auto' }} aria-hidden="true">
               <Sprout size={24} />
             </div>
-            <h1>Farmer Registration</h1>
-            <p>Create your free Farmer account to register farm plots and book soil tests.</p>
+            <h1>{t('auth.registerTitle')}</h1>
+            <p>{t('auth.registerSubtitle')}</p>
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   BarChart3,
   Bell,
+  Calculator,
   Calendar,
   CheckCheck,
   Droplets,
@@ -21,24 +22,27 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import FarmModal from '../components/farmer/FarmModal';
 import ReportDetailModal from '../components/farmer/ReportDetailModal';
 import RescheduleModal from '../components/farmer/RescheduleModal';
 import SampleTimelineModal from '../components/farmer/SampleTimelineModal';
 import SoilAnalyticsTab from '../components/farmer/SoilAnalyticsTab';
 import CropRecommendationTab from '../components/farmer/CropRecommendationTab';
+import FertilizerCalculatorTab from '../components/farmer/FertilizerCalculatorTab';
 import './AuthPages.css';
 import './FarmerDashboard.css';
 
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'farms', label: 'My Farms', icon: Sprout },
-  { id: 'appointments', label: 'Appointments & Samples', icon: Calendar },
-  { id: 'reports', label: 'Soil Reports', icon: FileText },
-  { id: 'analytics', label: 'Soil Analytics', icon: BarChart3 },
-  { id: 'crops', label: 'Crop Advisor', icon: Leaf },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'profile', label: 'Profile', icon: User },
+  { id: 'overview', key: 'farmer.tabOverview', icon: LayoutDashboard },
+  { id: 'farms', key: 'farmer.tabFarms', icon: Sprout },
+  { id: 'appointments', key: 'farmer.tabAppointments', icon: Calendar },
+  { id: 'reports', key: 'farmer.tabReports', icon: FileText },
+  { id: 'analytics', key: 'farmer.tabAnalytics', icon: BarChart3 },
+  { id: 'crops', key: 'farmer.tabCrops', icon: Leaf },
+  { id: 'fertilizer', key: 'farmer.tabFertilizer', icon: Calculator },
+  { id: 'notifications', key: 'farmer.tabNotifications', icon: Bell },
+  { id: 'profile', key: 'farmer.tabProfile', icon: User },
 ];
 
 const LANGUAGES = [
@@ -80,6 +84,7 @@ function formatStatusLabel(status) {
 
 function FarmerDashboardPage() {
   const { logout, refreshUser } = useAuth();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -292,8 +297,10 @@ function FarmerDashboardPage() {
         {/* Header & Quick-Access Buttons */}
         <div className="fd-header">
           <div className="fd-header-info">
-            <span className="section-eyebrow">Farmer Portal</span>
-            <h1>Welcome, {profile?.full_name || 'Farmer'}</h1>
+            <span className="section-eyebrow">{t('farmer.eyebrow')}</span>
+            <h1>
+              {t('farmer.welcome')}, {profile?.full_name || 'Farmer'}
+            </h1>
             <p className="fd-subtitle">
               <MapPin size={16} />
               <span>
@@ -307,15 +314,15 @@ function FarmerDashboardPage() {
           <div className="fd-quick-actions">
             <Link to="/book-test" className="btn btn-primary fd-btn-sm">
               <Calendar size={16} />
-              Book Soil Test
+              {t('farmer.bookSoilTest')}
             </Link>
             <button type="button" className="btn btn-secondary fd-btn-sm" onClick={openAddFarm}>
               <Plus size={16} />
-              Add Farm
+              {t('farmer.addFarm')}
             </button>
             <Link to="/labs" className="btn btn-secondary fd-btn-sm">
               <Search size={16} />
-              Find Labs
+              {t('farmer.findLabs')}
             </Link>
             <button
               type="button"
@@ -323,11 +330,11 @@ function FarmerDashboardPage() {
               onClick={() => setActiveTab('profile')}
             >
               <User size={16} />
-              Edit Profile
+              {t('farmer.editProfile')}
             </button>
             <button type="button" className="btn btn-secondary fd-btn-sm" onClick={logout}>
               <LogOut size={16} />
-              Logout
+              {t('nav.logout')}
             </button>
           </div>
         </div>
@@ -347,9 +354,11 @@ function FarmerDashboardPage() {
         <div className="fd-stats-grid">
           <div className="fd-stat-card">
             <div>
-              <div className="fd-stat-label">Registered Farms</div>
+              <div className="fd-stat-label">{t('farmer.statFarms')}</div>
               <div className="fd-stat-value">{stats.farms}</div>
-              <div className="fd-stat-meta">{stats.totalAreaAcres} acres total</div>
+              <div className="fd-stat-meta">
+                {stats.totalAreaAcres} {t('common.acres')}
+              </div>
             </div>
             <div className="fd-stat-icon">
               <Sprout size={22} />
@@ -358,9 +367,9 @@ function FarmerDashboardPage() {
 
           <div className="fd-stat-card">
             <div>
-              <div className="fd-stat-label">Upcoming Appointments</div>
+              <div className="fd-stat-label">{t('farmer.statAppointments')}</div>
               <div className="fd-stat-value">{stats.upcomingAppointments}</div>
-              <div className="fd-stat-meta">{stats.appointments} total bookings</div>
+              <div className="fd-stat-meta">{stats.appointments}</div>
             </div>
             <div className="fd-stat-icon">
               <Calendar size={22} />
@@ -369,9 +378,9 @@ function FarmerDashboardPage() {
 
           <div className="fd-stat-card">
             <div>
-              <div className="fd-stat-label">Sample Tracking</div>
+              <div className="fd-stat-label">{t('farmer.statSamples')}</div>
               <div className="fd-stat-value">{stats.activeSamples}</div>
-              <div className="fd-stat-meta">Active samples in progress</div>
+              <div className="fd-stat-meta">{t('farmer.statSamples')}</div>
             </div>
             <div className="fd-stat-icon">
               <FlaskConical size={22} />
@@ -380,9 +389,9 @@ function FarmerDashboardPage() {
 
           <div className="fd-stat-card">
             <div>
-              <div className="fd-stat-label">Soil Reports</div>
+              <div className="fd-stat-label">{t('farmer.statReports')}</div>
               <div className="fd-stat-value">{stats.reports}</div>
-              <div className="fd-stat-meta">{stats.unreadNotifications} unread alerts</div>
+              <div className="fd-stat-meta">{stats.unreadNotifications}</div>
             </div>
             <div className="fd-stat-icon">
               <FileText size={22} />
@@ -404,7 +413,7 @@ function FarmerDashboardPage() {
                 onClick={() => setActiveTab(tab.id)}
               >
                 <Icon size={16} />
-                <span>{tab.label}</span>
+                <span>{t(tab.key)}</span>
                 {tab.id === 'notifications' && stats.unreadNotifications > 0 && (
                   <span className="fd-badge-count">{stats.unreadNotifications}</span>
                 )}
@@ -929,6 +938,11 @@ function FarmerDashboardPage() {
                 reports={recentReports}
                 profile={profile}
               />
+            )}
+
+            {/* FERTILIZER CALCULATOR TAB */}
+            {activeTab === 'fertilizer' && (
+              <FertilizerCalculatorTab farms={farms} reports={recentReports} />
             )}
 
             {/* NOTIFICATIONS TAB */}

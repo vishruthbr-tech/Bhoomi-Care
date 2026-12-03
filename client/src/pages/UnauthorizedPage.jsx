@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { getDashboardPath, useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 function UnauthorizedPage() {
   const { user, isAuthenticated } = useAuth();
+  const { t } = useLanguage();
 
   return (
     <section className="section section-mint">
@@ -16,15 +18,15 @@ function UnauthorizedPage() {
             <ShieldAlert size={26} />
           </div>
           <h1 style={{ margin: 0, fontSize: '1.8rem', color: 'var(--green-900)' }}>
-            Access Denied
+            {t('common.unauthorizedTitle')}
           </h1>
-          <p>You do not have permission to view this page with your current account role.</p>
+          <p>{t('common.unauthorizedDesc')}</p>
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
             <Link to={isAuthenticated ? getDashboardPath(user.role) : '/login'} className="btn btn-primary">
-              {isAuthenticated ? 'Go to My Dashboard' : 'Sign In'}
+              {isAuthenticated ? t('nav.dashboard') : t('nav.signIn')}
             </Link>
             <Link to="/" className="btn btn-secondary">
-              Back to Homepage
+              {t('common.goHome')}
             </Link>
           </div>
         </div>

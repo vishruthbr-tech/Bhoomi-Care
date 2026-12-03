@@ -13,6 +13,7 @@ import {
 import { Bar, Line } from 'react-chartjs-2';
 import { BarChart3, TrendingUp } from 'lucide-react';
 import api from '../../services/api';
+import { useLanguage } from '../../context/LanguageContext';
 
 ChartJS.register(
   CategoryScale,
@@ -46,6 +47,7 @@ function getClassificationPill(status) {
 }
 
 function SoilAnalyticsTab({ onOpenReport }) {
+  const { t } = useLanguage();
   const [farmId, setFarmId] = useState('');
   const [reportId, setReportId] = useState('');
   const [compareReportId, setCompareReportId] = useState('');
@@ -186,7 +188,7 @@ function SoilAnalyticsTab({ onOpenReport }) {
         <div className="fd-panel-header">
           <h2>
             <BarChart3 size={18} />
-            Soil Health Analytics &amp; Report Comparison
+            {t('analytics.title')}
           </h2>
         </div>
 

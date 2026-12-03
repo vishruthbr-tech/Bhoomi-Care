@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, FlaskConical, MapPin, Phone, Search } from 'lucide-react';
 import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 import './AuthPages.css';
 import './FarmerDashboard.css';
 
 function LabsDirectoryPage() {
+  const { t } = useLanguage();
   const [labs, setLabs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -38,8 +40,8 @@ function LabsDirectoryPage() {
       <div className="container">
         <div className="fd-header">
           <div className="fd-header-info">
-            <span className="section-eyebrow">Accredited Network</span>
-            <h1>Verified Soil Testing Laboratories</h1>
+            <span className="section-eyebrow">{t('labs.eyebrow')}</span>
+            <h1>{t('labs.title')}</h1>
             <p className="fd-subtitle">
               Search approved laboratories by name or location, inspect available testing services,
               and book an appointment.
@@ -81,7 +83,7 @@ function LabsDirectoryPage() {
           </div>
           <button type="submit" className="btn btn-primary fd-btn-sm">
             <Search size={16} />
-            Search Labs
+            {t('labs.searchBtn')}
           </button>
         </form>
 
@@ -144,7 +146,7 @@ function LabsDirectoryPage() {
                 <div className="fd-farm-actions">
                   <Link to={`/book-test?labId=${lab.id}`} className="btn btn-primary fd-btn-sm">
                     <Calendar size={15} />
-                    Book Soil Test
+                    {t('labs.bookBtn')}
                   </Link>
                 </div>
               </div>

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import SampleModal from '../components/lab/SampleModal';
 import ResultsReportModal from '../components/lab/ResultsReportModal';
 import SampleLabelModal from '../components/lab/SampleLabelModal';
@@ -28,11 +29,11 @@ import './AuthPages.css';
 import './FarmerDashboard.css';
 
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'requests', label: 'Appointment Requests', icon: ClipboardList },
-  { id: 'schedule', label: 'Testing Schedule & Samples', icon: Calendar },
-  { id: 'history', label: 'Testing History & Reports', icon: History },
-  { id: 'profile', label: 'Lab Profile & Services', icon: Building2 },
+  { id: 'overview', key: 'lab.tabOverview', icon: LayoutDashboard },
+  { id: 'requests', key: 'lab.tabRequests', icon: ClipboardList },
+  { id: 'schedule', key: 'lab.tabSchedule', icon: Calendar },
+  { id: 'history', key: 'lab.tabHistory', icon: History },
+  { id: 'profile', key: 'lab.tabProfile', icon: Building2 },
 ];
 
 const DEFAULT_SERVICES = [
@@ -88,6 +89,7 @@ function formatLabel(value) {
 
 function LabDashboardPage() {
   const { user, logout, refreshUser } = useAuth();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -370,7 +372,7 @@ function LabDashboardPage() {
         {/* Header */}
         <div className="fd-header">
           <div className="fd-header-info">
-            <span className="section-eyebrow">Laboratory Portal</span>
+            <span className="section-eyebrow">{t('lab.eyebrow')}</span>
             <h1>{profile?.lab_name || user?.labName || user?.fullName}</h1>
             <p className="fd-subtitle">
               <MapPin size={16} />
@@ -390,7 +392,7 @@ function LabDashboardPage() {
                 onClick={() => setScannerOpen(true)}
               >
                 <QrCode size={16} />
-                Scan Sample QR
+                {t('lab.scanQr')}
               </button>
             )}
             <button
@@ -399,11 +401,11 @@ function LabDashboardPage() {
               onClick={() => setActiveTab('profile')}
             >
               <Building2 size={16} />
-              Edit Lab Profile
+              {t('lab.editProfile')}
             </button>
             <button type="button" className="btn btn-secondary fd-btn-sm" onClick={logout}>
               <LogOut size={16} />
-              Logout
+              {t('nav.logout')}
             </button>
           </div>
         </div>
@@ -505,7 +507,7 @@ function LabDashboardPage() {
                 onClick={() => setActiveTab(tab.id)}
               >
                 <Icon size={16} />
-                <span>{tab.label}</span>
+                <span>{t(tab.key)}</span>
                 {tab.id === 'requests' && stats.pendingRequests > 0 && (
                   <span className="fd-badge-count">{stats.pendingRequests}</span>
                 )}

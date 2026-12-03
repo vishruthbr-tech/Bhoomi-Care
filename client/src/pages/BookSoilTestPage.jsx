@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Calendar, CheckCircle2, FlaskConical, MapPin, Search, Sprout } from 'lucide-react';
 import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 import './AuthPages.css';
 import './FarmerDashboard.css';
 
 function BookSoilTestPage() {
+  const { t } = useLanguage();
   const [searchParams] = useSearchParams();
   const initialLabId = searchParams.get('labId') || '';
 
@@ -148,8 +150,8 @@ function BookSoilTestPage() {
       <div className="container">
         <div className="fd-header">
           <div className="fd-header-info">
-            <span className="section-eyebrow">Appointment Booking</span>
-            <h1>Book a Soil Health Test</h1>
+            <span className="section-eyebrow">{t('booking.eyebrow')}</span>
+            <h1>{t('booking.title')}</h1>
             <p className="fd-subtitle">
               Choose your farm, select an approved laboratory, pick an available date and time
               slot, and receive an instant Booking ID.
@@ -447,7 +449,7 @@ function BookSoilTestPage() {
                     !dayAvailability?.isAvailable
                   }
                 >
-                  {submitting ? 'Confirming Booking...' : 'Confirm Soil Test Appointment'}
+                  {submitting ? t('common.loading') : t('booking.confirmBtn')}
                 </button>
               </div>
             </div>

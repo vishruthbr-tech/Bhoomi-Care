@@ -11,6 +11,7 @@ const appointmentRoutes = require('./routes/appointmentRoutes');
 const sampleRoutes = require('./routes/sampleRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const recommendationRoutes = require('./routes/recommendationRoutes');
+const fertilizerRoutes = require('./routes/fertilizerRoutes');
 const portalRoutes = require('./routes/portalRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -38,6 +39,7 @@ app.use('/api/v1/appointments', appointmentRoutes);
 app.use('/api/v1/samples', sampleRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/recommendations', recommendationRoutes);
+app.use('/api/v1/fertilizer', fertilizerRoutes);
 app.use('/api/v1', portalRoutes);
 
 app.use((req, res) => {
