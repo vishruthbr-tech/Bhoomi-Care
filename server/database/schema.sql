@@ -318,3 +318,17 @@ CREATE TABLE IF NOT EXISTS fertilizer_calculations (
 
 CREATE INDEX IF NOT EXISTS idx_fertilizer_calc_farmer ON fertilizer_calculations(farmer_id, created_at DESC);
 
+-- 16. Notification Delivery Logs (Website, Email, SMS delivery audit & failure tracking)
+CREATE TABLE IF NOT EXISTS notification_logs (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  event_type VARCHAR(50) NOT NULL,
+  channel VARCHAR(20) NOT NULL CHECK (channel IN ('website', 'email', 'sms')),
+  recipient VARCHAR(150),
+  status VARCHAR(20) NOT NULL CHECK (status IN ('sent', 'unavailable', 'failed')),
+  error_message TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notification_logs_user_created ON notification_logs(user_id, created_at DESC);
+

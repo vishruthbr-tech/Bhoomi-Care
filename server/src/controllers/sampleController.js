@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 const { pool } = require('../config/db');
+const { dispatchNotification } = require('../services/notificationService');
 
 const SAMPLE_WORKFLOW_STATUSES = [
   'appointment_confirmed',
@@ -302,15 +303,22 @@ async function updateSampleStatus(req, res, next) {
       ]
     );
 
-    await client.query(
-      `INSERT INTO notifications (user_id, title, message, notification_type, reference_id)
-       VALUES ($1, 'Sample Tracking Update', $2, 'sample', $3)`,
-      [
-        sample.farmer_user_id,
-        `Sample ${sample.sample_code} (${sample.booking_code}) status updated to: ${STATUS_LABELS[status]}.`,
-        sample.appointment_id,
-      ]
-    );
+    const eventMap = {
+      sample_received: 'sample_received',
+      testing_in_progress: 'testing_started',
+      testing_completed: 'testing_completed',
+      report_published: 'report_published',
+    };
+
+    await dispatchNotification({
+      dbClient: client,
+      userId: sample.farmer_user_id,
+      title: `Sample Update: ${STATUS_LABELS[status]}`,
+      message: `Sample ${sample.sample_code} (${sample.booking_code}) status updated to: ${STATUS_LABELS[status]}.`,
+      notificationType: status === 'report_published' ? 'report' : 'sample',
+      eventType: eventMap[status] || status,
+      referenceId: sample.appointment_id,
+    });
 
     await client.query('COMMIT');
     const updatedSample = await fetchSampleWithHistory(sample.sample_code);

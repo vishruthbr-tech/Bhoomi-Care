@@ -55,6 +55,12 @@ WHERE lab_user.email = 'contact@greenleaflab.org'
   AND admin_user.email = 'admin@smartsoil.org'
 ON CONFLICT (license_number) DO NOTHING;
 
+UPDATE laboratories
+SET latitude = 22.564500,
+    longitude = 72.928900
+WHERE license_number = 'LIC-GJ-2026-101'
+  AND latitude IS NULL;
+
 INSERT INTO laboratories (user_id, lab_name, license_number, address, district, state, contact_phone, daily_capacity, base_fee, verification_status)
 SELECT
   id,

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, FlaskConical, MapPin, Phone, Search } from 'lucide-react';
+import { Calendar, ExternalLink, FlaskConical, MapPin, Phone, Search } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import LabsMap from '../components/labs/LabsMap';
 import './AuthPages.css';
 import './FarmerDashboard.css';
 
@@ -93,6 +94,8 @@ function LabsDirectoryPage() {
           </div>
         )}
 
+        {!loading && labs.length > 0 && <LabsMap labs={labs} />}
+
         {loading ? (
           <div className="fd-panel fd-empty">Loading approved soil laboratories...</div>
         ) : labs.length === 0 ? (
@@ -148,6 +151,21 @@ function LabsDirectoryPage() {
                     <Calendar size={15} />
                     {t('labs.bookBtn')}
                   </Link>
+                  <a
+                    href={
+                      lab.latitude && lab.longitude
+                        ? `https://www.google.com/maps/dir/?api=1&destination=${lab.latitude},${lab.longitude}`
+                        : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                            `${lab.address}, ${lab.district}, ${lab.state}`
+                          )}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-secondary fd-btn-sm"
+                  >
+                    <ExternalLink size={14} />
+                    Directions
+                  </a>
                 </div>
               </div>
             ))}

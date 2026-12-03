@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { dispatchNotification } = require('../services/notificationService');
 
 const SAMPLE_CONDITIONS = ['pending', 'acceptable', 'contaminated', 'insufficient'];
 const OVERALL_STATUSES = ['poor', 'moderate', 'good', 'optimal'];
@@ -351,18 +352,18 @@ async function decideAppointment(req, res, next) {
       ]
     );
 
-    await client.query(
-      `INSERT INTO notifications (user_id, title, message, notification_type, reference_id)
-       VALUES ($1, $2, $3, 'appointment', $4)`,
-      [
-        appt.farmer_user_id,
-        newStatus === 'confirmed' ? 'Appointment Confirmed' : 'Appointment Rejected',
+    await dispatchNotification({
+      dbClient: client,
+      userId: appt.farmer_user_id,
+      title: newStatus === 'confirmed' ? 'Appointment Confirmed' : 'Appointment Rejected',
+      message:
         newStatus === 'confirmed'
           ? `Your soil test booking ${appt.booking_code} has been confirmed by ${req.user.labName}.`
           : `Your soil test booking ${appt.booking_code} was rejected: ${updatedRes.rows[0].status_reason}`,
-        appointmentId,
-      ]
-    );
+      notificationType: 'appointment',
+      eventType: newStatus === 'confirmed' ? 'appointment_confirmed' : 'appointment_cancelled',
+      referenceId: appointmentId,
+    });
 
     await client.query('COMMIT');
     return res.status(200).json({
@@ -946,16 +947,15 @@ async function publishReport(req, res, next) {
       );
     }
 
-    await client.query(
-      `INSERT INTO notifications (user_id, title, message, notification_type, reference_id)
-       VALUES ($1, $2, $3, 'report', $4)`,
-      [
-        appt.farmer_user_id,
-        'Soil Health Report Ready',
-        `Your soil report ${reportRes.rows[0].report_code} for ${appt.farm_name} has been published by ${req.user.labName}.`,
-        reportRes.rows[0].id,
-      ]
-    );
+    await dispatchNotification({
+      dbClient: client,
+      userId: appt.farmer_user_id,
+      title: 'Soil Health Report Ready',
+      message: `Your soil report ${reportRes.rows[0].report_code} for ${appt.farm_name} has been published by ${req.user.labName}.`,
+      notificationType: 'report',
+      eventType: 'report_published',
+      referenceId: reportRes.rows[0].id,
+    });
 
     await client.query(
       `INSERT INTO audit_logs (actor_id, actor_role, action, target_type, target_id, details)

@@ -1,0 +1,12 @@
+{
+  "name": "smart-soil-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart Soil – Soil Testing Appointment & Soil Health Management Portal",
+  "scripts": {
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "test:server": "npm test --prefix server",
+    "test:client": "node client/tests/i18n.test.mjs && npm run lint --prefix client && npm run build --prefix client"
+  }
+}

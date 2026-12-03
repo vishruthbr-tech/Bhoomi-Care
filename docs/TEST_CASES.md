@@ -1,0 +1,20 @@
+# Smart Soil – Automated Test Cases & Verification Matrix
+
+All backend integration tests run against real PostgreSQL instances (`embedded-postgres`) with `schema.sql` and `seed.sql`.
+
+| Suite | File | Scope & Key Verified Cases |
+|---|---|---|
+| **Auth & RBAC** | `server/tests/auth.test.js` | Farmer registration, duplicate email/phone (`409`), admin/lab block on `/register` (`403`/`400`), lab application + file upload, pending lab blocked (`403`), admin approval unlocks lab (`200`), forgot/reset password, logout. |
+| **Farmer Dashboard** | `server/tests/farmerDashboard.test.js` | `401`/`403` role protection, real DB stats/reports/samples, profile update + duplicate phone `409`, multi-farm CRUD (add, duplicate `409`, validation `400`, edit, delete vs soft-archive), cross-farmer isolation (`404`), notification read status. |
+| **Laboratory Dashboard** | `server/tests/labDashboard.test.js` | `401`/`403` role protection, pending lab blocked (`403`), lab profile/coordinates/capacity/services update, cross-lab appointment isolation (`404`), accept/reject, sample logging, result entry, report publication. |
+| **Appointment Booking** | `server/tests/appointments.test.js` | Approved lab search & location filters, availability/date/slot validation (`400`), unique `SS-YYYY-XXXXXX` booking IDs, double-booking `409`, **5 simultaneous booking attempts** (1 `201`, 4 `409`, 0 overbooking), reschedule, cancel & capacity release. |
+| **QR Sample Tracking** | `server/tests/samplesQr.test.js` | Unique `SMP-YYYY-XXXXXX` & PNG QR generation, QR scan by raw code & JSON payload, 6-stage status transitions + `sample_status_history`, farmer tracking & cross-farmer block (`404`), unauthorized status update block (`403`/`404`). |
+| **Lab Result Entry** | `server/tests/labResults.test.js` | Range/unit validation (`400` for pH `15.2`, EC `-1`, missing unit), incomplete draft save, blocking incomplete verification (`400`) and unverified publish (`400`), verification with staff attribution, 3-step `soil_result_history`, farmer report linkage. |
+| **PDF Reports** | `server/tests/reports.test.js` | Online preview with all 11 required sections + QR code + interpretations, valid `%PDF-` binary download (`application/pdf`), cross-farmer/cross-lab `404`, unverified draft report block (`400`). |
+| **Soil Analytics** | `server/tests/analytics.test.js` | Chronological `timeSeries`, multi-report deltas (`N: 210 -> 295, +85`), validated classifications (`Low -> Medium (Optimal)`), farm-wise filtering, date selection, cross-farmer farm block (`404`). |
+| **Crop Recommendations** | `server/tests/recommendations.test.js` | Catalog endpoint, expert-rule ranking & preference matching (`Wheat`), soil-management suggestions for acidic/deficient soils, pH validation (`400`), save/list/delete + cross-farmer `404`. |
+| **Fertilizer Calculator** | `server/tests/fertilizer.test.js` | Source-documented baselines, NPK adjustment math (`1.25x`/`1.0x`/`0.75x`), `hectares`/`acres` conversions, commercial product quantities (Urea/DAP/MOP), verified report retrieval, history CRUD & permissions. |
+| **Chatbot & Voice** | `server/tests/chatbot.test.js` | All 7 topics in English & Kannada, navigation intent resolution, pesticide dosage refusal (`unsupported_pesticide`), off-topic fallback, private farmer context isolation. |
+| **Maps & Notifications** | `server/tests/mapsAndNotifications.test.js` | Lab location search & coordinates, all 6 notification events (`appointment_cancelled`, `appointment_confirmed`, `sample_received`, `testing_started`, `testing_completed`, `report_published`), graceful `unavailable` & `failed` Email/SMS logging. |
+| **Multilingual (i18n)** | `client/tests/i18n.test.mjs` | All 139 translation keys present in `en`, `kn`, `hi`, Kannada/Devanagari Unicode verification, Google Fonts in `index.html`, preservation of scientific units. |
+| **Frontend Lint & Build** | `oxlint` & `vite build` | 0 lint errors across all React components; clean production bundle in `client/dist/`. |

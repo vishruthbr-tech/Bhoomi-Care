@@ -15,6 +15,7 @@ const {
   deleteFarm,
   getReportDetail,
   listNotifications,
+  listNotificationLogs,
   markNotificationRead,
   markAllNotificationsRead,
 } = require('../controllers/farmerController');
@@ -72,6 +73,7 @@ router.delete('/farms/:id', deleteFarm);
 router.get('/reports/:id', getReportDetail);
 
 router.get('/notifications', listNotifications);
+router.get('/notification-logs', listNotificationLogs);
 router.patch('/notifications/read-all', markAllNotificationsRead);
 router.patch('/notifications/:id/read', markNotificationRead);
 

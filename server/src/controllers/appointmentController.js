@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { pool } = require('../config/db');
+const { dispatchNotification } = require('../services/notificationService');
 
 /**
  * Formats a Date or YYYY-MM-DD string to YYYY-MM-DD in UTC.
@@ -592,19 +593,25 @@ async function cancelAppointment(req, res, next) {
       [reason, appointmentId]
     );
 
-    await client.query(
-      `INSERT INTO notifications (user_id, title, message, notification_type, reference_id)
-       VALUES
-         ($1, 'Appointment Cancelled', $2, 'appointment', $3),
-         ($4, 'Appointment Cancelled by Farmer', $5, 'appointment', $3)`,
-      [
-        req.user.id,
-        `Your booking ${appt.booking_code} has been cancelled.`,
-        appointmentId,
-        appt.lab_user_id,
-        `Booking ${appt.booking_code} was cancelled by the farmer (${reason}).`,
-      ]
-    );
+    await dispatchNotification({
+      dbClient: client,
+      userId: req.user.id,
+      title: 'Appointment Cancelled',
+      message: `Your booking ${appt.booking_code} has been cancelled.`,
+      notificationType: 'appointment',
+      eventType: 'appointment_cancelled',
+      referenceId: appointmentId,
+    });
+
+    await dispatchNotification({
+      dbClient: client,
+      userId: appt.lab_user_id,
+      title: 'Appointment Cancelled by Farmer',
+      message: `Booking ${appt.booking_code} was cancelled by the farmer (${reason}).`,
+      notificationType: 'appointment',
+      eventType: 'appointment_cancelled',
+      referenceId: appointmentId,
+    });
 
     await client.query('COMMIT');
     return res.status(200).json({

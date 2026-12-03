@@ -485,6 +485,29 @@ async function listNotifications(req, res, next) {
 }
 
 /**
+ * GET /api/v1/farmer/notification-logs
+ * Returns Website, Email, and SMS delivery status logs for the authenticated user.
+ */
+async function listNotificationLogs(req, res, next) {
+  try {
+    const result = await pool.query(
+      `SELECT id, event_type, channel, recipient, status, error_message, created_at
+       FROM notification_logs
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 50`,
+      [req.user.id]
+    );
+    return res.status(200).json({
+      success: true,
+      data: { logs: result.rows },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
  * PATCH /api/v1/farmer/notifications/:id/read
  */
 async function markNotificationRead(req, res, next) {
@@ -695,6 +718,7 @@ module.exports = {
   deleteFarm,
   getReportDetail,
   listNotifications,
+  listNotificationLogs,
   markNotificationRead,
   markAllNotificationsRead,
 };

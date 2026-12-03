@@ -18,7 +18,9 @@
     "test:analytics": "node tests/analytics.test.js",
     "test:recommendations": "node tests/recommendations.test.js",
     "test:fertilizer": "node tests/fertilizer.test.js",
-    "test": "node tests/auth.test.js && node tests/farmerDashboard.test.js && node tests/labDashboard.test.js && node tests/appointments.test.js && node tests/samplesQr.test.js && node tests/labResults.test.js && node tests/reports.test.js && node tests/analytics.test.js && node tests/recommendations.test.js && node tests/fertilizer.test.js"
+    "test:chatbot": "node tests/chatbot.test.js",
+    "test:notifications": "node tests/mapsAndNotifications.test.js",
+    "test": "node tests/auth.test.js && node tests/farmerDashboard.test.js && node tests/labDashboard.test.js && node tests/appointments.test.js && node tests/samplesQr.test.js && node tests/labResults.test.js && node tests/reports.test.js && node tests/analytics.test.js && node tests/recommendations.test.js && node tests/fertilizer.test.js && node tests/chatbot.test.js && node tests/mapsAndNotifications.test.js"
   },
   "keywords": [],
   "author": "",
@@ -34,6 +36,7 @@
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
+    "nodemailer": "^10.6.3",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4"
