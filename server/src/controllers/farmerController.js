@@ -70,16 +70,20 @@ async function getDashboard(req, res, next) {
       pool.query(
         `SELECT r.id, r.report_code, r.health_score, r.overall_status, r.lab_remarks,
                 r.report_pdf_url, r.published_at,
-                fm.id AS farm_id, fm.farm_name,
+                fm.id AS farm_id, fm.farm_name, fm.area_acres, fm.soil_type,
+                fm.irrigation_type, fm.district, fm.state, fm.previous_crop,
                 l.lab_name,
                 a.booking_code,
-                sr.ph, sr.ec, sr.organic_carbon, sr.nitrogen, sr.phosphorus, sr.potassium
+                ss.sample_code,
+                sr.ph, sr.ec, sr.organic_carbon, sr.nitrogen, sr.phosphorus, sr.potassium, sr.tested_at
          FROM soil_reports r
          JOIN appointments a ON a.id = r.appointment_id
          JOIN farms fm ON fm.id = r.farm_id
          JOIN laboratories l ON l.id = r.lab_id
+         JOIN soil_samples ss ON ss.appointment_id = a.id
          JOIN soil_results sr ON sr.id = r.result_id
          WHERE a.farmer_id = $1
+           AND sr.result_status IN ('verified', 'published')
          ORDER BY r.published_at DESC`,
         [farmerId]
       ),

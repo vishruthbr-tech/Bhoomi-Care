@@ -1,15 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BookmarkCheck, Calculator, Info, Trash2 } from 'lucide-react';
+import { BookmarkCheck, Calculator, Database, Edit3, Info, Trash2 } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+
+function formatDate(val) {
+  if (!val) return '—';
+  return new Date(val).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 function FertilizerCalculatorTab({ farms = [], reports = [] }) {
   const { t } = useLanguage();
   const [guidelines, setGuidelines] = useState({ crops: [], units: [] });
   const [history, setHistory] = useState([]);
 
+  const [inputMode, setInputMode] = useState(reports.length > 0 ? 'auto' : 'manual');
   const [selectedFarmId, setSelectedFarmId] = useState('');
-  const [selectedReportId, setSelectedReportId] = useState('');
+  const [selectedReportId, setSelectedReportId] = useState(
+    reports.length > 0 ? String(reports[0].id) : ''
+  );
   const [form, setForm] = useState({
     cropName: 'Wheat',
     areaValue: '',
@@ -43,6 +55,36 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
     loadGuidelinesAndHistory();
   }, [loadGuidelinesAndHistory]);
 
+  const applyReportToForm = useCallback(
+    (reportIdVal) => {
+      setSelectedReportId(reportIdVal);
+      const rep = reports.find((r) => String(r.id) === String(reportIdVal));
+      if (!rep) return;
+
+      const linkedFarm = farms.find((f) => String(f.id) === String(rep.farm_id));
+      if (rep.farm_id) setSelectedFarmId(String(rep.farm_id));
+
+      setForm((p) => ({
+        ...p,
+        areaValue: rep.area_acres ?? linkedFarm?.area_acres ?? p.areaValue,
+        areaUnit: 'acres',
+        nitrogen: rep.nitrogen ?? p.nitrogen,
+        phosphorus: rep.phosphorus ?? p.phosphorus,
+        potassium: rep.potassium ?? p.potassium,
+        ph: rep.ph ?? p.ph,
+      }));
+    },
+    [reports, farms]
+  );
+
+  // Auto-populate when in auto-fetch mode
+  useEffect(() => {
+    if (inputMode === 'auto' && reports.length > 0) {
+      const targetId = selectedReportId || String(reports[0].id);
+      applyReportToForm(targetId);
+    }
+  }, [inputMode, reports, selectedReportId, applyReportToForm]);
+
   function handleSelectFarm(farmIdVal) {
     setSelectedFarmId(farmIdVal);
     const farm = farms.find((f) => String(f.id) === String(farmIdVal));
@@ -52,23 +94,6 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
         areaValue: farm.area_acres ?? p.areaValue,
         areaUnit: 'acres',
       }));
-    }
-  }
-
-  function handleSelectReport(reportIdVal) {
-    setSelectedReportId(reportIdVal);
-    const rep = reports.find((r) => String(r.id) === String(reportIdVal));
-    if (rep) {
-      setForm((p) => ({
-        ...p,
-        nitrogen: rep.nitrogen ?? p.nitrogen,
-        phosphorus: rep.phosphorus ?? p.phosphorus,
-        potassium: rep.potassium ?? p.potassium,
-        ph: rep.ph ?? p.ph,
-      }));
-      if (rep.farm_id) {
-        handleSelectFarm(String(rep.farm_id));
-      }
     }
   }
 
@@ -132,6 +157,8 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
     }
   }
 
+  const activeReport = reports.find((r) => String(r.id) === String(selectedReportId)) || null;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div className="fd-panel">
@@ -140,9 +167,34 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
             <Calculator size={18} />
             {t('fertilizer.title')}
           </h2>
+
+          {/* Mode Toggle: Auto-Fetch vs Manual Entry */}
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`fd-tab ${inputMode === 'auto' ? 'fd-tab-active' : ''}`}
+              style={{ border: '1px solid var(--border)', minHeight: '36px', padding: '6px 12px' }}
+              onClick={() => setInputMode('auto')}
+            >
+              <Database size={15} />
+              <span>Auto-Fetch from Soil Test</span>
+            </button>
+            <button
+              type="button"
+              className={`fd-tab ${inputMode === 'manual' ? 'fd-tab-active' : ''}`}
+              style={{ border: '1px solid var(--border)', minHeight: '36px', padding: '6px 12px' }}
+              onClick={() => setInputMode('manual')}
+            >
+              <Edit3 size={15} />
+              <span>Manual Entry</span>
+            </button>
+          </div>
         </div>
 
-        <div className="alert-warning" style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+        <div
+          className="alert-warning"
+          style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}
+        >
           <Info size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
           <span>
             Uses documented ICAR/SAU crop NPK baselines and soil-test adjustment factors. Always
@@ -163,140 +215,230 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
         )}
 
         <form className="auth-form" onSubmit={handleCalculate}>
-          <div className="auth-grid-2">
-            <div className="fd-form-group">
-              <label htmlFor="calcFarm">Select Farm (Optional)</label>
-              <select
-                id="calcFarm"
-                value={selectedFarmId}
-                onChange={(e) => handleSelectFarm(e.target.value)}
-              >
-                <option value="">-- Enter area manually --</option>
-                {farms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.farm_name} ({f.area_acres} acres · {f.soil_type})
-                  </option>
-                ))}
-              </select>
-            </div>
+          {inputMode === 'auto' ? (
+            <>
+              {reports.length === 0 ? (
+                <div className="fd-empty">
+                  No verified soil test reports found yet. Switch to{' '}
+                  <button
+                    type="button"
+                    className="fd-link-btn"
+                    onClick={() => setInputMode('manual')}
+                  >
+                    Manual Entry
+                  </button>{' '}
+                  to enter NPK and area details manually.
+                </div>
+              ) : (
+                <>
+                  <div className="fd-form-group">
+                    <label htmlFor="autoCalcReport">
+                      Choose Soil Test to Auto-Fetch Farm Area &amp; NPK Results *
+                    </label>
+                    <select
+                      id="autoCalcReport"
+                      value={selectedReportId}
+                      onChange={(e) => applyReportToForm(e.target.value)}
+                      required
+                    >
+                      {reports.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.report_code} · {r.farm_name} ({r.area_acres || '?'} acres) · Tested{' '}
+                          {formatDate(r.tested_at || r.published_at)} · N:{r.nitrogen}, P:
+                          {r.phosphorus}, K:{r.potassium}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-            <div className="fd-form-group">
-              <label htmlFor="calcReport">Retrieve Verified Soil Test Results (Optional)</label>
-              <select
-                id="calcReport"
-                value={selectedReportId}
-                onChange={(e) => handleSelectReport(e.target.value)}
-              >
-                <option value="">-- Enter NPK values manually --</option>
-                {reports.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.report_code} — {r.farm_name} (N:{r.nitrogen}, P:{r.phosphorus}, K:{r.potassium})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+                  {activeReport && (
+                    <div className="fd-list-item" style={{ backgroundColor: 'var(--green-50)' }}>
+                      <div>
+                        <div className="fd-list-title">
+                          Auto-Fetched: {activeReport.report_code} ({activeReport.sample_code || 'Sample'})
+                        </div>
+                        <div className="fd-list-sub">
+                          Farm: <strong>{activeReport.farm_name}</strong> · Area:{' '}
+                          <strong>
+                            {form.areaValue} {form.areaUnit}
+                          </strong>
+                        </div>
+                        <div className="fd-list-sub">
+                          N: <strong>{form.nitrogen} kg/ha</strong> · P:{' '}
+                          <strong>{form.phosphorus} kg/ha</strong> · K:{' '}
+                          <strong>{form.potassium} kg/ha</strong>
+                        </div>
+                      </div>
+                      <span className="fd-pill fd-pill-green">Verified Lab Data</span>
+                    </div>
+                  )}
 
-          <div className="auth-grid-2">
-            <div className="fd-form-group">
-              <label htmlFor="calcCrop">Select Crop *</label>
-              <select
-                id="calcCrop"
-                value={form.cropName}
-                onChange={(e) => setForm((p) => ({ ...p, cropName: e.target.value }))}
-              >
-                {(guidelines.crops.length > 0
-                  ? guidelines.crops
-                  : [{ cropName: 'Wheat' }, { cropName: 'Rice (Paddy)' }, { cropName: 'Maize' }]
-                ).map((c) => (
-                  <option key={c.cropName} value={c.cropName}>
-                    {c.cropName}
-                  </option>
-                ))}
-              </select>
-            </div>
+                  <div className="fd-form-group">
+                    <label htmlFor="autoCalcCrop">Select Target Crop *</label>
+                    <select
+                      id="autoCalcCrop"
+                      value={form.cropName}
+                      onChange={(e) => setForm((p) => ({ ...p, cropName: e.target.value }))}
+                    >
+                      {(guidelines.crops.length > 0
+                        ? guidelines.crops
+                        : [{ cropName: 'Wheat' }, { cropName: 'Rice (Paddy)' }, { cropName: 'Maize' }]
+                      ).map((c) => (
+                        <option key={c.cropName} value={c.cropName}>
+                          {c.cropName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="auth-grid-2">
+                <div className="fd-form-group">
+                  <label htmlFor="calcFarm">Select Farm (Optional)</label>
+                  <select
+                    id="calcFarm"
+                    value={selectedFarmId}
+                    onChange={(e) => handleSelectFarm(e.target.value)}
+                  >
+                    <option value="">-- Enter area manually --</option>
+                    {farms.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.farm_name} ({f.area_acres} acres · {f.soil_type})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div className="auth-grid-2">
-              <div className="fd-form-group">
-                <label htmlFor="calcArea">Farm Area *</label>
-                <input
-                  id="calcArea"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={form.areaValue}
-                  onChange={(e) => setForm((p) => ({ ...p, areaValue: e.target.value }))}
-                  placeholder="e.g., 4.5"
-                  required
-                />
+                <div className="fd-form-group">
+                  <label htmlFor="calcReport">Retrieve Verified Soil Test Results (Optional)</label>
+                  <select
+                    id="calcReport"
+                    value={selectedReportId}
+                    onChange={(e) => applyReportToForm(e.target.value)}
+                  >
+                    <option value="">-- Enter NPK values manually --</option>
+                    {reports.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.report_code} — {r.farm_name} (N:{r.nitrogen}, P:{r.phosphorus}, K:
+                        {r.potassium})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <div className="fd-form-group">
-                <label htmlFor="calcUnit">Area Unit *</label>
-                <select
-                  id="calcUnit"
-                  value={form.areaUnit}
-                  onChange={(e) => setForm((p) => ({ ...p, areaUnit: e.target.value }))}
-                >
-                  {(guidelines.units.length > 0
-                    ? guidelines.units
-                    : [
-                        { unit: 'acres', label: 'Acres' },
-                        { unit: 'hectares', label: 'Hectares (ha)' },
-                        { unit: 'bigha', label: 'Bigha (standard 0.2509 ha)' },
-                      ]
-                  ).map((u) => (
-                    <option key={u.unit} value={u.unit}>
-                      {u.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
 
-          <div className="fd-stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 0 }}>
-            <div className="fd-form-group">
-              <label htmlFor="calcN">Available Nitrogen (kg/ha) *</label>
-              <input
-                id="calcN"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.nitrogen}
-                onChange={(e) => setForm((p) => ({ ...p, nitrogen: e.target.value }))}
-                required
-              />
-            </div>
-            <div className="fd-form-group">
-              <label htmlFor="calcP">Available Phosphorus (kg/ha) *</label>
-              <input
-                id="calcP"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.phosphorus}
-                onChange={(e) => setForm((p) => ({ ...p, phosphorus: e.target.value }))}
-                required
-              />
-            </div>
-            <div className="fd-form-group">
-              <label htmlFor="calcK">Available Potassium (kg/ha) *</label>
-              <input
-                id="calcK"
-                type="number"
-                step="0.01"
-                min="0"
-                value={form.potassium}
-                onChange={(e) => setForm((p) => ({ ...p, potassium: e.target.value }))}
-                required
-              />
-            </div>
-          </div>
+              <div className="auth-grid-2">
+                <div className="fd-form-group">
+                  <label htmlFor="calcCrop">Select Crop *</label>
+                  <select
+                    id="calcCrop"
+                    value={form.cropName}
+                    onChange={(e) => setForm((p) => ({ ...p, cropName: e.target.value }))}
+                  >
+                    {(guidelines.crops.length > 0
+                      ? guidelines.crops
+                      : [{ cropName: 'Wheat' }, { cropName: 'Rice (Paddy)' }, { cropName: 'Maize' }]
+                    ).map((c) => (
+                      <option key={c.cropName} value={c.cropName}>
+                        {c.cropName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="auth-grid-2">
+                  <div className="fd-form-group">
+                    <label htmlFor="calcArea">Farm Area *</label>
+                    <input
+                      id="calcArea"
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={form.areaValue}
+                      onChange={(e) => setForm((p) => ({ ...p, areaValue: e.target.value }))}
+                      placeholder="e.g., 4.5"
+                      required
+                    />
+                  </div>
+                  <div className="fd-form-group">
+                    <label htmlFor="calcUnit">Area Unit *</label>
+                    <select
+                      id="calcUnit"
+                      value={form.areaUnit}
+                      onChange={(e) => setForm((p) => ({ ...p, areaUnit: e.target.value }))}
+                    >
+                      {(guidelines.units.length > 0
+                        ? guidelines.units
+                        : [
+                            { unit: 'acres', label: 'Acres' },
+                            { unit: 'hectares', label: 'Hectares (ha)' },
+                            { unit: 'bigha', label: 'Bigha (standard 0.2509 ha)' },
+                          ]
+                      ).map((u) => (
+                        <option key={u.unit} value={u.unit}>
+                          {u.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className="fd-stats-grid"
+                style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 0 }}
+              >
+                <div className="fd-form-group">
+                  <label htmlFor="calcN">Available Nitrogen (kg/ha) *</label>
+                  <input
+                    id="calcN"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.nitrogen}
+                    onChange={(e) => setForm((p) => ({ ...p, nitrogen: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="fd-form-group">
+                  <label htmlFor="calcP">Available Phosphorus (kg/ha) *</label>
+                  <input
+                    id="calcP"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.phosphorus}
+                    onChange={(e) => setForm((p) => ({ ...p, phosphorus: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="fd-form-group">
+                  <label htmlFor="calcK">Available Potassium (kg/ha) *</label>
+                  <input
+                    id="calcK"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.potassium}
+                    onChange={(e) => setForm((p) => ({ ...p, potassium: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+            </>
+          )}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button type="submit" className="btn btn-primary" disabled={calculating}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={calculating || (inputMode === 'auto' && reports.length === 0)}
+            >
               <Calculator size={16} />
-              {calculating ? 'Calculating...' : 'Calculate Nutrient Requirements'}
+              {calculating ? 'Calculating...' : t('fertilizer.calculateBtn')}
             </button>
           </div>
         </form>
@@ -318,7 +460,7 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
               disabled={saving}
             >
               <BookmarkCheck size={15} />
-              {saving ? 'Saving...' : 'Save Calculation'}
+              {saving ? 'Saving...' : t('fertilizer.saveBtn')}
             </button>
           </div>
 
@@ -340,7 +482,10 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
             <span className="fd-pill fd-pill-neutral">Verified / Entered Lab Data</span>
           </div>
 
-          <div className="fd-stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 0 }}>
+          <div
+            className="fd-stats-grid"
+            style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: 0 }}
+          >
             <div className="fd-stat-card" style={{ flexDirection: 'column', gap: '6px' }}>
               <span className="fd-stat-label">Calculated Nitrogen (N)</span>
               <strong className="fd-stat-value" style={{ fontSize: '1.45rem' }}>
@@ -356,7 +501,8 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
                 {result.calculatedGuidance.nutrientRequirements.phosphorusP2O5.totalKg} kg
               </strong>
               <span className="fd-stat-meta">
-                ({result.calculatedGuidance.nutrientRequirements.phosphorusP2O5.perHectareKg} kg/ha)
+                ({result.calculatedGuidance.nutrientRequirements.phosphorusP2O5.perHectareKg}{' '}
+                kg/ha)
               </span>
             </div>
             <div className="fd-stat-card" style={{ flexDirection: 'column', gap: '6px' }}>
@@ -403,7 +549,14 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
               <div className="fd-list-sub" style={{ marginBottom: '6px' }}>
                 <strong>Application Timing:</strong> {result.calculatedGuidance.timingNote}
               </div>
-              <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+              <ul
+                style={{
+                  margin: '6px 0 0 18px',
+                  padding: 0,
+                  fontSize: '0.88rem',
+                  color: 'var(--text-secondary)',
+                }}
+              >
                 {result.calculatedGuidance.calculationSteps.map((step, i) => (
                   <li key={i} style={{ marginBottom: '4px' }}>
                     {step}
@@ -434,8 +587,9 @@ function FertilizerCalculatorTab({ farms = [], reports = [] }) {
                     {item.farm_name ? `Farm: ${item.farm_name} · ` : ''}
                     {item.report_code ? `Report: ${item.report_code} · ` : ''}
                     Total N: {item.calculated_guidance?.nutrientRequirements?.nitrogen?.totalKg} kg,
-                    P2O5: {item.calculated_guidance?.nutrientRequirements?.phosphorusP2O5?.totalKg} kg,
-                    K2O: {item.calculated_guidance?.nutrientRequirements?.potassiumK2O?.totalKg} kg
+                    P2O5: {item.calculated_guidance?.nutrientRequirements?.phosphorusP2O5?.totalKg}{' '}
+                    kg, K2O:{' '}
+                    {item.calculated_guidance?.nutrientRequirements?.potassiumK2O?.totalKg} kg
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
