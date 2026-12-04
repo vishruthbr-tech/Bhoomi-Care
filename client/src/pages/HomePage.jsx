@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import SectionHeader from '../components/SectionHeader';
 import FeatureCard from '../components/FeatureCard';
+import Hero3DScene from '../components/Hero3DScene';
 import FaqAccordion from '../components/FaqAccordion';
 import ContactForm from '../components/ContactForm';
 import { useLanguage } from '../context/LanguageContext';
@@ -206,51 +207,8 @@ function HomePage() {
             </ul>
           </div>
 
-          <div className="hero-visual" aria-label="Illustration of healthy crops and soil health card">
-            <div className="hero-illustration-card">
-              <svg
-                viewBox="0 0 420 260"
-                className="hero-svg"
-                role="img"
-                aria-label="Healthy green crops growing in layered fertile soil"
-              >
-                <rect width="420" height="260" rx="14" fill="#F4F9F4" />
-                {/* Sun */}
-                <circle cx="355" cy="52" r="24" fill="#FDE68A" />
-                {/* Rolling green hills */}
-                <path d="M0 175 Q110 135 220 170 T420 165 L420 205 L0 205 Z" fill="#C8E6C9" />
-                {/* Fertile topsoil & subsoil layers */}
-                <rect x="0" y="190" width="420" height="32" fill="#5D4037" />
-                <rect x="0" y="222" width="420" height="38" rx="0" fill="#4E342E" />
-                {/* Crops */}
-                <g stroke="#2E7D32" strokeWidth="4" strokeLinecap="round" fill="none">
-                  <path d="M85 190 L85 125" />
-                  <path d="M85 155 Q65 140 58 125" />
-                  <path d="M85 145 Q105 130 112 115" />
-
-                  <path d="M175 190 L175 110" />
-                  <path d="M175 148 Q152 132 145 114" />
-                  <path d="M175 136 Q198 120 205 104" />
-
-                  <path d="M265 190 L265 122" />
-                  <path d="M265 152 Q245 136 238 120" />
-                  <path d="M265 142 Q285 126 292 110" />
-                </g>
-                {/* Floating Soil Health Summary Pill */}
-                <rect x="24" y="22" width="215" height="68" rx="10" fill="#FFFFFF" stroke="#DCE6DC" />
-                <text x="40" y="48" fontSize="13" fontWeight="700" fill="#144519">
-                  Sample Soil Health Score
-                </text>
-                <text x="40" y="72" fontSize="18" fontWeight="800" fill="#2E7D32">
-                  78 / 100 · Good
-                </text>
-              </svg>
-
-              <div className="hero-card-caption">
-                <Sprout size={18} aria-hidden="true" />
-                <span>Clear digital reports designed for every farmer</span>
-              </div>
-            </div>
+          <div className="hero-visual">
+            <Hero3DScene />
           </div>
         </div>
       </section>

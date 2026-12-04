@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Globe, LogOut, Menu, Sprout, X } from 'lucide-react';
+import { Globe, LogOut, Menu, X } from 'lucide-react';
+import BhoomiCareLogo from './BhoomiCareLogo';
 import { getDashboardPath, useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import './Navbar.css';
@@ -43,8 +44,8 @@ function Navbar() {
     <header className="site-header">
       <div className="container navbar-inner">
         <Link to="/" className="brand-logo" onClick={() => setMenuOpen(false)}>
-          <span className="brand-icon" aria-hidden="true">
-            <Sprout size={24} />
+          <span className="brand-icon" aria-hidden="true" style={{ background: 'transparent', padding: 0 }}>
+            <BhoomiCareLogo size={38} />
           </span>
           <span className="brand-text">
             <strong>{t('brand.name')}</strong>

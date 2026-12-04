@@ -6,7 +6,7 @@ export const SUPPORTED_LANGUAGES = [
 
 export const translations = {
   en: {
-    'brand.name': 'Smart Soil',
+    'brand.name': 'BhoomiCare',
     'brand.tagline': 'Soil Health Portal',
     'nav.about': 'About',
     'nav.howItWorks': 'How It Works',
@@ -33,7 +33,7 @@ export const translations = {
     'common.unauthorizedDesc': 'You do not have permission to view this page.',
     'common.goHome': 'Return to Homepage',
 
-    'auth.signInTitle': 'Sign In to Smart Soil',
+    'auth.signInTitle': 'Sign In to BhoomiCare',
     'auth.signInSubtitle': 'Access your Farmer, Laboratory, or Administrator portal.',
     'auth.identifierLabel': 'Email or Phone Number',
     'auth.identifierPlaceholder': 'Enter registered email or phone',
@@ -163,7 +163,7 @@ export const translations = {
   },
 
   kn: {
-    'brand.name': 'ಸ್ಮಾರ್ಟ್ ಸಾಯಿಲ್',
+    'brand.name': 'ಭೂಮಿಕೇರ್',
     'brand.tagline': 'ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಪೋರ್ಟಲ್',
     'nav.about': 'ಬಗ್ಗೆ',
     'nav.howItWorks': 'ಕಾರ್ಯವಿಧಾನ',
@@ -190,7 +190,7 @@ export const translations = {
     'common.unauthorizedDesc': 'ಈ ಪುಟವನ್ನು ವೀಕ್ಷಿಸಲು ನಿಮಗೆ ಅನುಮತಿ ಇಲ್ಲ.',
     'common.goHome': 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ',
 
-    'auth.signInTitle': 'ಸ್ಮಾರ್ಟ್ ಸಾಯಿಲ್‌ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ',
+    'auth.signInTitle': 'ಭೂಮಿಕೇರ್‌ಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ',
     'auth.signInSubtitle': 'ನಿಮ್ಮ ರೈತ, ಪ್ರಯೋಗಾಲಯ ಅಥವಾ ಆಡಳಿತಾಧಿಕಾರಿ ಪೋರ್ಟಲ್ ಪ್ರವೇಶಿಸಿ.',
     'auth.identifierLabel': 'ಇಮೇಲ್ ಅಥವಾ ಫೋನ್ ಸಂಖ್ಯೆ',
     'auth.identifierPlaceholder': 'ನೋಂದಾಯಿತ ಇಮೇಲ್ ಅಥವಾ ಫೋನ್ ನಮೂದಿಸಿ',
@@ -320,7 +320,7 @@ export const translations = {
   },
 
   hi: {
-    'brand.name': 'स्मार्ट सॉइल',
+    'brand.name': 'भूमिकेयर',
     'brand.tagline': 'मृदा स्वास्थ्य पोर्टल',
     'nav.about': 'परिचय',
     'nav.howItWorks': 'कार्यप्रणाली',
@@ -347,7 +347,7 @@ export const translations = {
     'common.unauthorizedDesc': 'आपको यह पृष्ठ देखने की अनुमति नहीं है।',
     'common.goHome': 'मुख्य पृष्ठ पर लौटें',
 
-    'auth.signInTitle': 'स्मार्ट सॉइल में साइन इन करें',
+    'auth.signInTitle': 'भूमिकेयर में साइन इन करें',
     'auth.signInSubtitle': 'अपने किसान, प्रयोगशाला या व्यवस्थापक पोर्टल तक पहुंचें।',
     'auth.identifierLabel': 'ईमेल या फ़ोन नंबर',
     'auth.identifierPlaceholder': 'पंजीकृत ईमेल या फ़ोन दर्ज करें',

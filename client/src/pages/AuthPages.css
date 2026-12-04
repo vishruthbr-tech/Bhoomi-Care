@@ -194,3 +194,224 @@
   }
 }
 
+/* BhoomiCare Redesigned Login Page */
+.login-page-shell {
+  background-color: var(--white);
+  min-height: calc(100vh - 140px);
+}
+
+.login-hero {
+  position: relative;
+  background:
+    radial-gradient(circle at 78% 30%, rgba(141, 85, 36, 0.42) 0%, transparent 48%),
+    radial-gradient(circle at 22% 75%, rgba(21, 128, 61, 0.28) 0%, transparent 50%),
+    linear-gradient(125deg, #1b140f 0%, #2d1f16 52%, #132a1c 100%);
+  color: #ffffff;
+  padding: 52px 0 84px;
+  overflow: hidden;
+}
+
+.login-hero-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 900px;
+}
+
+.login-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.login-hero-eyebrow {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #bbf7d0;
+  margin-bottom: 6px;
+}
+
+.login-hero-title {
+  margin: 0;
+  font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.login-hero-divider {
+  width: 52px;
+  height: 3px;
+  background-color: #ffffff;
+  margin: 20px 0 18px;
+  border-radius: 999px;
+}
+
+.login-hero-desc {
+  margin: 0;
+  max-width: 740px;
+  font-size: 1.04rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.login-hero-angle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 44px;
+  background-color: var(--white);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+
+.login-lower {
+  background-color: var(--white);
+  padding: 8px 0 64px;
+}
+
+.login-info-tabs {
+  display: flex;
+  gap: 28px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 34px;
+  overflow-x: auto;
+}
+
+.login-info-tab {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 12px 2px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.login-info-tab:hover {
+  color: var(--green-800);
+}
+
+.login-info-tab-active {
+  color: var(--green-800);
+  border-bottom-color: var(--green-700);
+}
+
+.login-main-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.login-info-col h2 {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+  color: #1f2937;
+  line-height: 1.25;
+}
+
+.login-info-underline {
+  width: 56px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--green-700), #8d5524);
+  margin: 14px 0 18px;
+  border-radius: 999px;
+}
+
+.login-info-lead {
+  margin: 0 0 26px;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.login-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: #f8fbf9;
+}
+
+.login-feature-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background-color: var(--green-100);
+  color: var(--green-800);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.login-feature-item h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: var(--green-900);
+}
+
+.login-feature-item p {
+  margin: 0;
+  font-size: 0.91rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.login-auth-card {
+  max-width: 100%;
+  border-top: 4px solid var(--green-700);
+}
+
+.login-auth-card .auth-header h2 {
+  margin: 10px 0 6px;
+  font-size: 1.5rem;
+  color: var(--green-900);
+}
+
+.bhoomicare-badge-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.bhoomicare-brand-pill {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ecfdf5, #fef3c7);
+  border: 1px solid #bbf7d0;
+  color: #14532d;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 900px) {
+  .login-main-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .login-hero {
+    padding: 38px 0 68px;
+  }
+}
+
